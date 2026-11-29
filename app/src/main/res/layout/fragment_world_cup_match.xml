@@ -101,6 +101,14 @@
             android:orientation="vertical"
             android:padding="12dp">
 
+            <com.gymrats.ui.worldcup.CupThumbnailView
+                android:id="@+id/imageLeftCandidate"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:layout_marginBottom="12dp"
+                android:contentDescription="왼쪽 후보 운동 썸네일" />
+
             <TextView
                 android:id="@+id/tvLeftCandidateTitle"
                 android:layout_width="match_parent"
@@ -128,6 +136,14 @@
             android:background="#202330"
             android:orientation="vertical"
             android:padding="12dp">
+
+            <com.gymrats.ui.worldcup.CupThumbnailView
+                android:id="@+id/imageRightCandidate"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:layout_marginBottom="12dp"
+                android:contentDescription="오른쪽 후보 운동 썸네일" />
 
             <TextView
                 android:id="@+id/tvRightCandidateTitle"

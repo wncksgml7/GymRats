@@ -36,6 +36,9 @@ import com.gymrats.R;
 import java.util.ArrayList;
 
 public class PostCreateFragment extends Fragment {
+    private final ArrayList<String> recruitingCupIds = new ArrayList<>();
+    private String selectedCupId;
+    private boolean checkingApplication;
     private PostUploadViewModel uploadModel;
     private final ActivityResultLauncher<String[]> videoPicker = registerForActivityResult(
             new ActivityResultContracts.OpenDocument(), uri -> {
@@ -104,6 +107,10 @@ public class PostCreateFragment extends Fragment {
             @Nullable Bundle savedInstanceState
     ) {
         super.onViewCreated(view, savedInstanceState);
+        android.widget.CheckBox joinCup = view.findViewById(R.id.checkJoinWorldCup);
+        selectedCupId = savedInstanceState != null ? savedInstanceState.getString("selectedCupId")
+                : getArguments() == null ? null : getArguments().getString("worldCupId");
+        loadRecruitingCups(view, savedInstanceState);
         view.findViewById(R.id.btnSelectVideo).setOnClickListener(v ->
                 videoPicker.launch(new String[]{"video/*"}));
         SeekBar timeline = view.findViewById(R.id.seekThumbnailTime);
@@ -336,6 +343,7 @@ public class PostCreateFragment extends Fragment {
         super.onSaveInstanceState(outState);
 
         outState.putInt("primaryPosition", primaryPosition);
+        outState.putString("selectedCupId", selectedCupId);
         outState.putBooleanArray("secondary", secondarySelected);
         outState.putBooleanArray("equipment", equipmentSelected);
         if (uploadModel.videoUri != null) outState.putString("videoUri", uploadModel.videoUri.toString());
@@ -354,7 +362,7 @@ public class PostCreateFragment extends Fragment {
         }
     }
     private void submitPost(View view) {
-        if (uploadModel.busy || uploadModel.extracting) return;
+        if (uploadModel.busy || uploadModel.extracting || checkingApplication) return;
         if (uploadModel.videoUri == null || uploadModel.thumbnail == null) {
             Toast.makeText(requireContext(), "동영상을 먼저 선택해주세요.", Toast.LENGTH_SHORT).show();
             return;
@@ -417,6 +425,7 @@ public class PostCreateFragment extends Fragment {
         post.put("primaryBodyPartId", getPrimaryBodyPartId());
         post.put("secondaryBodyPartId", getSecondaryBodyPartIds());
         post.put("equipmentIds", equipmentIds);
+        boolean apply = ((android.widget.CheckBox) view.findViewById(R.id.checkJoinWorldCup)).isChecked();
         post.put("status", "published");
         post.put("likeCount", 0L);
         post.put("reviewCount", 0L);
@@ -424,6 +433,58 @@ public class PostCreateFragment extends Fragment {
         post.put("ratingAverage", 0.0);
         post.put("createdAt", FieldValue.serverTimestamp());
 
-        uploadModel.upload(post, currentUser.getUid());
+        if (!apply) { uploadModel.upload(post, currentUser.getUid()); return; }
+        if (selectedCupId == null || !recruitingCupIds.contains(selectedCupId)) {
+            Toast.makeText(requireContext(), "모집 중인 월드컵을 선택해주세요.", Toast.LENGTH_SHORT).show(); return;
+        }
+        String applicationId = selectedCupId;
+        checkingApplication = true;
+        com.google.firebase.firestore.FirebaseFirestore.getInstance()
+                .collection(com.gymrats.ui.worldcup.WorldCupRepository.COLLECTION).document(applicationId)
+                .get(com.google.firebase.firestore.Source.SERVER).addOnCompleteListener(task -> {
+                    checkingApplication = false;
+                    if (getView() != view) return;
+                    if (!task.isSuccessful() || !com.gymrats.ui.worldcup.WorldCupRepository.recruiting(task.getResult(), System.currentTimeMillis())) {
+                        Toast.makeText(requireContext(), "모집이 마감되었거나 확인할 수 없습니다. 참가 선택을 해제하거나 다시 시도해주세요.", Toast.LENGTH_LONG).show(); return;
+                    }
+                    post.put("worldCupApplicationId", applicationId);
+                    post.put("worldCupApplicationStatus", "pending");
+                    uploadModel.upload(post, currentUser.getUid());
+                });
+    }
+
+    private void loadRecruitingCups(View view, Bundle state) {
+        android.widget.CheckBox join = view.findViewById(R.id.checkJoinWorldCup);
+        Spinner spinner = view.findViewById(R.id.spinnerWorldCup);
+        join.setEnabled(false); spinner.setEnabled(false);
+        com.google.firebase.firestore.FirebaseFirestore.getInstance()
+                .collection(com.gymrats.ui.worldcup.WorldCupRepository.COLLECTION)
+                .whereEqualTo("status", "recruiting").get(com.google.firebase.firestore.Source.SERVER)
+                .addOnSuccessListener(snapshot -> {
+                    if (getView() != view) return;
+                    recruitingCupIds.clear(); ArrayList<String> titles = new ArrayList<>();
+                    for (com.google.firebase.firestore.DocumentSnapshot cup : snapshot) {
+                        if (!com.gymrats.ui.worldcup.WorldCupRepository.recruiting(cup, System.currentTimeMillis())) continue;
+                        recruitingCupIds.add(cup.getId()); titles.add(cup.getString("title"));
+                    }
+                    spinner.setAdapter(new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_dropdown_item, titles));
+                    boolean available = !titles.isEmpty(); join.setEnabled(available); spinner.setEnabled(available);
+                    if (!available) { join.setChecked(false); join.setText("현재 모집 중인 월드컵이 없습니다"); selectedCupId = null; return; }
+                    int index = recruitingCupIds.indexOf(selectedCupId);
+                    if (selectedCupId != null && index < 0) {
+                        join.setChecked(false);
+                        Toast.makeText(requireContext(), "선택했던 월드컵은 모집이 마감되었습니다.", Toast.LENGTH_SHORT).show();
+                    } else if (state == null && getArguments() != null) join.setChecked(getArguments().getBoolean("joinWorldCup", false));
+                    spinner.setSelection(Math.max(index, 0)); selectedCupId = recruitingCupIds.get(Math.max(index, 0));
+                    spinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+                        @Override public void onItemSelected(AdapterView<?> parent, View v, int position, long id) {
+                            selectedCupId = recruitingCupIds.get(position);
+                        }
+                        @Override public void onNothingSelected(AdapterView<?> parent) { selectedCupId = null; }
+                    });
+                }).addOnFailureListener(error -> {
+                    if (getView() != view) return;
+                    join.setChecked(false); join.setText("모집 목록을 확인할 수 없습니다 (게시물 등록은 가능)");
+                });
     }
 }

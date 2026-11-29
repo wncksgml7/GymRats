@@ -102,7 +102,8 @@ public class MainActivity extends AppCompatActivity {
                                     currentId == R.id.postDetailFragment ||
                                     currentId == R.id.authorProfileFragment ||
                                     currentId == R.id.notificationFragment ||
-                                    currentId == R.id.worldCupMatchFragment;
+                                    currentId == R.id.worldCupMatchFragment ||
+                                    currentId == R.id.worldCupCreateFragment;
 
                     bottomNavigation.setVisibility(
                             hideBottomNavigation ? View.GONE : View.VISIBLE

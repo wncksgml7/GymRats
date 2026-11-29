@@ -30,10 +30,17 @@ public class WorldCupResultFragment extends Fragment {
         binding.tvWinnerTitle.setText(
                 requireArguments().getString("winnerTitle")
         );
+        binding.imgWinner.load(requireArguments().getString("winnerThumbnail"));
 
-        binding.btnViewRanking.setOnClickListener(v ->
-                NavHostFragment.findNavController(this)
-                        .navigate(R.id.worldCupRankingFragment));
+        binding.btnViewRanking.setText("지난 월드컵 보기");
+        binding.btnViewRanking.setOnClickListener(v -> {
+            androidx.navigation.NavController nav = NavHostFragment.findNavController(this);
+            if (!nav.popBackStack(R.id.worldCupArchiveFragment, false)) {
+                nav.navigate(R.id.worldCupArchiveFragment, null,
+                        new androidx.navigation.NavOptions.Builder()
+                                .setPopUpTo(R.id.worldCupResultFragment, true).build());
+            }
+        });
 
         binding.btnCloseResult.setOnClickListener(v ->
                 NavHostFragment.findNavController(this).popBackStack());

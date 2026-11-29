@@ -12,7 +12,6 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
-import androidx.navigation.NavHost;
 import androidx.navigation.NavOptions;
 import androidx.navigation.fragment.NavHostFragment;
 
@@ -24,20 +23,13 @@ import com.gymrats.R;
 import com.gymrats.databinding.FragmentWorldCupMatchBinding;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 
 public class WorldCupMatchFragment extends Fragment {
 
     private static final String PREFS_NAME = "world_cup";
-    private static final String KEY_CHOICES = "saved_choices_real_cup_01";
-
-    private static final List<String> CANDIDATE_POST_IDS = Arrays.asList(
-            "IzF4dHrraTN3VSzviboI", "LfVqnRDllgqEcnA99fEJ",
-            "RVcDYtGD55iSkD1YoVSM", "VK0KWqp1dUiuiIpAivws",
-            "XOaizMryVm6AzotYIlQq", "jUTB1Bx36a2FfyalOKrO",
-            "oWGlKXXNHMRFBRv1xLGr", "xZM5qw2oFUptHWBWdge6"
-    );
+    private String cupId = WorldCupCatalog.CURRENT;
+    private String choicesKey;
 
     private FragmentWorldCupMatchBinding binding;
 
@@ -62,6 +54,17 @@ public class WorldCupMatchFragment extends Fragment {
             @Nullable Bundle savedInstanceState
     ) {
         super.onViewCreated(view, savedInstanceState);
+        cupId = getArguments() == null ? WorldCupCatalog.CURRENT
+                : getArguments().getString("cupId", WorldCupCatalog.CURRENT);
+        if (cupId.isEmpty() || cupId.contains("/")) {
+            NavHostFragment.findNavController(this).popBackStack();
+            return;
+        }
+        choicesKey = WorldCupCatalog.key(cupId);
+        if (savedInstanceState != null) {
+            choices.setLength(0);
+            choices.append(savedInstanceState.getString("choices", ""));
+        }
 
         binding.btnSelectLeft.setOnClickListener(v -> selectCandidate(0));
         binding.btnSelectRight.setOnClickListener(v -> selectCandidate(1));
@@ -71,7 +74,7 @@ public class WorldCupMatchFragment extends Fragment {
 
         binding.btnSaveWorldCup.setOnClickListener(v -> {
             worldCupPrefs().edit()
-                    .putString(KEY_CHOICES, choices.toString())
+                    .putString(choicesKey, choices.toString())
                     .apply();
 
             NavHostFragment.findNavController(this).popBackStack();
@@ -90,10 +93,26 @@ public class WorldCupMatchFragment extends Fragment {
         binding.btnSelectRight.setEnabled(false);
         binding.btnSaveWorldCup.setEnabled(false);
 
+        if (java.util.Arrays.asList(WorldCupCatalog.ARCHIVE_IDS).contains(cupId)) {
+            restoreRound(WorldCupCatalog.demoCandidates(cupId));
+            return;
+        }
         FirebaseFirestore db = FirebaseFirestore.getInstance();
+        if (!WorldCupCatalog.CURRENT.equals(cupId)) {
+            db.collection(WorldCupRepository.COLLECTION).document(cupId)
+                    .get(com.google.firebase.firestore.Source.SERVER).addOnSuccessListener(cup -> {
+                        if (binding != loadingBinding) return;
+                        List<WorldCupCandidate> candidates = WorldCupRepository.candidates(cup);
+                        if (!WorldCupRepository.canPlay(cup, System.currentTimeMillis()) || candidates.isEmpty()) {
+                            showCandidateLoadError(); return;
+                        }
+                        restoreRound(candidates);
+                    }).addOnFailureListener(error -> { if (binding == loadingBinding) showCandidateLoadError(); });
+            return;
+        }
         List<Task<DocumentSnapshot>> requests = new ArrayList<>();
 
-        for (String postId : CANDIDATE_POST_IDS) {
+        for (String postId : WorldCupCatalog.POST_IDS) {
             requests.add(db.collection("posts").document(postId).get());
         }
 
@@ -124,27 +143,7 @@ public class WorldCupMatchFragment extends Fragment {
                         ));
                     }
 
-                    String previousChoices = choices.toString();
-                    if (previousChoices.isEmpty()) {
-                        previousChoices = worldCupPrefs().getString(KEY_CHOICES, "");
-                    }
-
-                    currentRound = candidates;
-                    nextRound.clear();
-                    matchIndex = 0;
-                    choices.setLength(0);
-
-                    // 저장 기록은 결승 직전까지 최대 6개다.
-                    if (previousChoices.matches("[01]{0,6}")) {
-                        for (int i = 0; i < previousChoices.length(); i++) {
-                            advanceMatch(previousChoices.charAt(i) - '0');
-                        }
-                    }
-
-                    showMatch();
-                    binding.btnSelectLeft.setEnabled(true);
-                    binding.btnSelectRight.setEnabled(true);
-                    binding.btnSaveWorldCup.setEnabled(true);
+                    restoreRound(candidates);
                 })
                 .addOnFailureListener(error -> {
                     if (binding != loadingBinding) return;
@@ -152,6 +151,35 @@ public class WorldCupMatchFragment extends Fragment {
                     Log.e("WorldCup", "후보 조회 실패", error);
                     showCandidateLoadError();
                 });
+    }
+
+    private void restoreRound(List<WorldCupCandidate> candidates) {
+        String previousChoices = choices.toString();
+        if (previousChoices.isEmpty()) {
+            previousChoices = worldCupPrefs().getString(choicesKey, "");
+        }
+
+        currentRound = candidates;
+        nextRound.clear();
+        matchIndex = 0;
+        choices.setLength(0);
+
+        // 후보 수에 따라 결승 직전까지의 선택만 복원한다.
+        if (WorldCupValidation.restorable(previousChoices, candidates.size())) {
+            for (int i = 0; i < previousChoices.length(); i++) {
+                advanceMatch(previousChoices.charAt(i) - '0');
+            }
+        }
+
+        showMatch();
+        binding.btnSelectLeft.setEnabled(true);
+        binding.btnSelectRight.setEnabled(true);
+        binding.btnSaveWorldCup.setEnabled(true);
+        binding.btnSaveWorldCup.setText("저장");
+        binding.btnSaveWorldCup.setOnClickListener(v -> {
+            worldCupPrefs().edit().putString(choicesKey, choices.toString()).apply();
+            NavHostFragment.findNavController(this).popBackStack();
+        });
     }
 
     private void showMatch() {
@@ -172,6 +200,8 @@ public class WorldCupMatchFragment extends Fragment {
 
         binding.tvLeftCandidateTitle.setText(leftCandidate.title);
         binding.tvRightCandidateTitle.setText(rightCandidate.title);
+        binding.imageLeftCandidate.load(leftCandidate.thumbnailPath);
+        binding.imageRightCandidate.load(rightCandidate.thumbnailPath);
     }
 
     private void selectCandidate(int side) {
@@ -180,7 +210,7 @@ public class WorldCupMatchFragment extends Fragment {
         advanceMatch(side);
 
         if (currentRound.size() == 1) {
-            worldCupPrefs().edit().remove(KEY_CHOICES).apply();
+            worldCupPrefs().edit().remove(choicesKey).apply();
             showWinner(currentRound.get(0));
             return;
         }
@@ -205,6 +235,9 @@ public class WorldCupMatchFragment extends Fragment {
     private void showWinner(WorldCupCandidate winner) {
         Bundle args = new Bundle();
         args.putString("winnerTitle", winner.title);
+        args.putString("cupId", cupId);
+        args.putString("winnerThumbnail", winner.thumbnailPath);
+        worldCupPrefs().edit().putString("winner_" + cupId, winner.title).apply();
 
         NavOptions options = new NavOptions.Builder()
                 .setPopUpTo(R.id.worldCupMatchFragment, true)
@@ -216,13 +249,22 @@ public class WorldCupMatchFragment extends Fragment {
 
     private void showCandidateLoadError() {
         binding.tvRoundStatus.setText("후보를 불러오지 못했습니다");
+        binding.btnSaveWorldCup.setText("재시도");
+        binding.btnSaveWorldCup.setEnabled(true);
+        binding.btnSaveWorldCup.setOnClickListener(v -> loadCandidates());
         Toast.makeText(requireContext(),
-                "공개 운동법 후보 8개를 확인해 주세요.",
+                "대진 공개 여부, 시작 시각 또는 네트워크 연결을 확인해주세요.",
                 Toast.LENGTH_SHORT).show();
     }
 
     private SharedPreferences worldCupPrefs() {
         return requireContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putString("choices", choices.toString());
     }
 
     @Override
