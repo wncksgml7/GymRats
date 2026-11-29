@@ -1,11 +1,199 @@
 package com.gymrats.ui.worldcup;
 
+import android.content.Context;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Bundle;
+import android.view.View;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
+import androidx.navigation.fragment.NavHostFragment;
+import com.google.firebase.firestore.FirebaseFirestore;
 import com.gymrats.R;
 
+/** Weekly hub and archive share a layout, with distinct navigation destinations. */
 public class WorldCupFragment extends Fragment {
+    public WorldCupFragment() { super(R.layout.fragment_worldcup); }
+    private int dp(int value) { return Math.round(value * getResources().getDisplayMetrics().density); }
+    private com.google.firebase.firestore.ListenerRegistration cupsListener;
+    private boolean operator;
+    private java.util.List<com.google.firebase.firestore.DocumentSnapshot> cups = new java.util.ArrayList<>();
+    private String loadError;
+    private boolean loaded;
+    private final android.os.Handler clock = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable refreshClock = new Runnable() {
+        @Override public void run() {
+            if (getView() != null) render(getView());
+            clock.postDelayed(this, 30000);
+        }
+    };
 
-    public WorldCupFragment() {
-        super(R.layout.fragment_worldcup);
+    @Override public void onViewCreated(@NonNull View view, @Nullable Bundle state) {
+        operator = false; loaded = false; loadError = null;
+        render(view);
+        WorldCupRepository.isOperator().addOnSuccessListener(allowed -> {
+            if (getView() != view) return;
+            operator = allowed; render(view);
+        });
+        cupsListener = FirebaseFirestore.getInstance().collection(WorldCupRepository.COLLECTION)
+                .addSnapshotListener((snapshot, error) -> {
+                    if (getView() != view) return;
+                    loaded = true;
+                    loadError = error == null ? null : "목록을 불러오지 못했습니다. 연결 또는 접근 권한을 확인해주세요.";
+                    cups = snapshot == null ? new java.util.ArrayList<>() : new java.util.ArrayList<>(snapshot.getDocuments());
+                    cups.sort((a, b) -> Long.compare(time(b, "startAt"), time(a, "startAt")));
+                    render(view);
+                });
+    }
+    private long time(com.google.firebase.firestore.DocumentSnapshot cup, String key) {
+        com.google.firebase.Timestamp value = cup.getTimestamp(key);
+        return value == null ? 0 : value.toDate().getTime();
+    }
+    private void render(View view) {
+        LinearLayout content = view.findViewById(R.id.cupContent); content.removeAllViews();
+        boolean archive = getArguments() != null && getArguments().getBoolean("archive");
+        long now = System.currentTimeMillis();
+        if (archive) {
+            button(content, "‹ 돌아가기", () -> NavHostFragment.findNavController(this).popBackStack());
+            text(content, "지난 월드컵", 28, true);
+            text(content, "종료된 대진도 다시 플레이할 수 있어요.", 14, false);
+            for (com.google.firebase.firestore.DocumentSnapshot cup : cups)
+                if (WorldCupRepository.ended(cup, now)) serverCard(content, cup, false);
+            text(content, "지난 결과 예시", 20, true);
+            LinearLayout row = new LinearLayout(requireContext()); content.addView(row);
+            for (String id : WorldCupCatalog.ARCHIVE_IDS) {
+                LinearLayout card = card(row, true); thumbnail(card);
+                text(card, "종료 · 예시", 12, false);
+                text(card, WorldCupCatalog.title(id), 18, true);
+                String winner = WorldCupCatalog.demoCandidates(id).get(0).title;
+                text(card, "우승  " + winner, 14, false);
+                button(card, "결과 보기", () -> new AlertDialog.Builder(requireContext())
+                        .setTitle("지난 결과 · 예시")
+                        .setMessage("1위  " + winner + "\n2위  " + WorldCupCatalog.demoCandidates(id).get(1).title
+                                + "\n3위  " + WorldCupCatalog.demoCandidates(id).get(2).title)
+                        .setPositiveButton("확인", null).show());
+                playButton(card, id);
+            }
+            if (loadError != null) text(content, loadError, 14, false);
+            return;
+        }
+        text(content, "운동 이상형 월드컵", 28, true);
+        text(content, "당신의 한 표로 최고의 운동법을 골라보세요", 14, false);
+        if (!loaded) text(content, "월드컵 불러오는 중…", 14, false);
+        if (loadError != null) {
+            text(content, loadError, 14, false);
+            button(content, "다시 불러오기", () -> {
+                FirebaseFirestore.getInstance().collection(WorldCupRepository.COLLECTION)
+                        .get(com.google.firebase.firestore.Source.SERVER).addOnCompleteListener(task -> {
+                            if (getView() != view) return;
+                            if (task.isSuccessful()) { cups = task.getResult().getDocuments(); loadError = null; }
+                            render(view);
+                        });
+            });
+        }
+        boolean active = false;
+        for (com.google.firebase.firestore.DocumentSnapshot cup : cups) {
+            if (WorldCupRepository.canPlay(cup, now) && !WorldCupRepository.ended(cup, now)) {
+                if (!active) text(content, "이번 주 바로 플레이", 21, true);
+                else if (countActiveBefore(cup, now) == 1) text(content, "진행 중인 월드컵", 21, true);
+                serverCard(content, cup, false); active = true;
+            }
+        }
+        if (loaded && loadError == null && !active) text(content, "현재 진행 중인 월드컵이 없습니다.", 16, false);
+        text(content, "모집 중 · 플레이 예정", 21, true);
+        boolean upcoming = false;
+        for (com.google.firebase.firestore.DocumentSnapshot cup : cups) {
+            if ("recruiting".equals(cup.getString("status"))
+                    || ("published".equals(cup.getString("status")) && time(cup, "startAt") > now)) {
+                serverCard(content, cup, true); upcoming = true;
+            }
+        }
+        if (loaded && loadError == null && !upcoming) text(content, "모집 중이거나 예정된 월드컵이 없습니다.", 14, false);
+        button(content, "지난 월드컵  ›", () -> NavHostFragment.findNavController(this).navigate(R.id.worldCupArchiveFragment));
+        if (operator) button(content, "＋ 월드컵 만들기", () ->
+                NavHostFragment.findNavController(this).navigate(R.id.worldCupCreateFragment));
+    }
+    private int countActiveBefore(com.google.firebase.firestore.DocumentSnapshot target, long now) {
+        int count = 0;
+        for (com.google.firebase.firestore.DocumentSnapshot cup : cups) {
+            if (cup.getId().equals(target.getId())) break;
+            if (WorldCupRepository.canPlay(cup, now) && !WorldCupRepository.ended(cup, now)) count++;
+        }
+        return count;
+    }
+    private void serverCard(LinearLayout parent, com.google.firebase.firestore.DocumentSnapshot cup, boolean upcoming) {
+        long now = System.currentTimeMillis();
+        LinearLayout card = card(parent, false);
+        java.util.List<WorldCupCandidate> candidates = WorldCupRepository.candidates(cup);
+        CupThumbnailView image = thumbnail(card);
+        if (!candidates.isEmpty()) image.load(candidates.get(0).thumbnailPath);
+        text(card, cup.getString("title"), 22, true);
+        java.text.SimpleDateFormat format = new java.text.SimpleDateFormat("MM.dd HH:mm", java.util.Locale.KOREA);
+        text(card, format.format(new java.util.Date(time(cup, "startAt"))) + " ~ "
+                + format.format(new java.util.Date(time(cup, "endAt"))), 13, false);
+        if (!upcoming) {
+            text(card, WorldCupRepository.ended(cup, now) ? "종료 · 다시 플레이" : candidates.size() + "강 · 진행 중", 14, false);
+            String winner = requireContext().getSharedPreferences("world_cup", Context.MODE_PRIVATE)
+                    .getString("winner_" + cup.getId(), "");
+            if (!winner.isEmpty()) text(card, "내 우승작  " + winner, 14, false);
+            playButton(card, cup.getId());
+        } else if ("recruiting".equals(cup.getString("status"))) {
+            text(card, WorldCupRepository.recruiting(cup, now) ? "후보 모집 중 · 운영자 선정 후 대진 공개" : "모집 마감 · 대진 확정 대기", 14, false);
+            if (WorldCupRepository.recruiting(cup, now)) button(card, "운동법 등록하고 참가 신청", () -> {
+                Bundle args = new Bundle(); args.putString("worldCupId", cup.getId()); args.putBoolean("joinWorldCup", true);
+                NavHostFragment.findNavController(this).navigate(R.id.postCreateFragment, args);
+            });
+            if (operator) button(card, "후보 선택 · 대진 확정", () -> {
+                Bundle args = new Bundle(); args.putString("cupId", cup.getId());
+                NavHostFragment.findNavController(this).navigate(R.id.worldCupCreateFragment, args);
+            });
+        } else text(card, "대진 확정 · 시작 시각부터 플레이 가능", 14, false);
+    }
+    @Override public void onDestroyView() {
+        if (cupsListener != null) { cupsListener.remove(); cupsListener = null; }
+        super.onDestroyView();
+    }
+    @Override public void onResume() {
+        super.onResume(); clock.removeCallbacks(refreshClock); clock.post(refreshClock);
+    }
+    @Override public void onPause() {
+        clock.removeCallbacks(refreshClock); super.onPause();
+    }
+    private void playButton(LinearLayout parent, String id) {
+        button(parent, "바로 플레이  →", () -> play(id));
+    }
+    private void play(String id) {
+        Bundle args = new Bundle(); args.putString("cupId", id);
+        NavHostFragment.findNavController(this).navigate(R.id.worldCupMatchFragment, args);
+    }
+    private LinearLayout card(LinearLayout parent, boolean half) {
+        LinearLayout card = new LinearLayout(requireContext()); card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(12), dp(16), dp(12), dp(16));
+        GradientDrawable bg = new GradientDrawable(); bg.setColor(0xFFFFFFFF); bg.setCornerRadius(dp(20));
+        bg.setStroke(dp(1), 0xFFE1E5F0); card.setBackground(bg);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(half ? 0 : -1, -2, half ? 1 : 0);
+        params.setMargins(half ? dp(4) : 0, dp(16), half ? dp(4) : 0, dp(8));
+        parent.addView(card, params); return card;
+    }
+    private CupThumbnailView thumbnail(LinearLayout parent) {
+        CupThumbnailView image = new CupThumbnailView(requireContext());
+        image.setContentDescription("월드컵 운동 썸네일");
+        parent.addView(image, new LinearLayout.LayoutParams(-1, dp(144))); image.load(null); return image;
+    }
+    private void text(LinearLayout parent, String value, int size, boolean bold) {
+        TextView text = new TextView(requireContext()); text.setText(value); text.setTextSize(size);
+        text.setTextColor(bold ? 0xFF202844 : 0xFF606A80);
+        if (bold) text.setTypeface(null, Typeface.BOLD);
+        text.setPadding(0, dp(12), 0, dp(6)); parent.addView(text);
+    }
+    private void button(LinearLayout parent, String label, Runnable action) {
+        Button button = new Button(requireContext()); button.setText(label); button.setAllCaps(false);
+        button.setMinHeight(dp(48)); parent.addView(button, new LinearLayout.LayoutParams(-1, -2));
+        button.setOnClickListener(v -> action.run());
     }
 }

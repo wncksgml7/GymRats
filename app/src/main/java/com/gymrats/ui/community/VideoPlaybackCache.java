@@ -24,7 +24,7 @@ public class VideoPlaybackCache extends AndroidViewModel {
 
     public VideoPlaybackCache(@NonNull Application application) { super(application); }
 
-    Task<Uri> prepare(String storagePath) {
+    public Task<Uri> prepare(String storagePath) {
         if (pending != null && (!pending.isComplete() || pending.isSuccessful())) return pending;
         cleanup();
         try {

@@ -1,0 +1,68 @@
+// Merge the functions and match blocks below into the existing Firestore rules.
+// This file only covers world-cup collections; do NOT replace all app rules with it.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isWorldCupOperator() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/worldCupOperators/$(request.auth.uid))
+        && get(/databases/$(database)/documents/worldCupOperators/$(request.auth.uid)).data.enabled == true;
+    }
+    // Pass each candidate once; repeatedly indexing the parent document exceeds
+    // Firestore's 1,000-expression budget even for an eight-candidate bracket.
+    function validCupCandidate(c, id) {
+      return id is string && c.postId == id
+        && c.title is string && c.title.size() > 0
+        && (c.thumbnailPath == null || c.thumbnailPath is string);
+    }
+    function validWorldCup() {
+      let d = request.resource.data;
+      return d.keys().hasAll(['title', 'status', 'startAt', 'endAt', 'candidateIds', 'candidates', 'createdBy', 'createdAt', 'updatedAt', 'schemaVersion'])
+        && d.keys().hasOnly(['title', 'status', 'startAt', 'endAt', 'candidateIds', 'candidates', 'createdBy', 'createdAt', 'updatedAt', 'schemaVersion'])
+        && d.schemaVersion == 1
+        && d.title is string && d.title.size() > 0 && d.title.size() <= 80
+        && d.createdBy is string && d.createdAt is timestamp
+        && d.startAt is timestamp && d.endAt is timestamp
+        && d.endAt > d.startAt && d.endAt > request.time
+        && d.updatedAt == request.time
+        && d.candidateIds is list && d.candidates is list
+        && ((d.status == 'recruiting' && d.startAt > request.time
+              && d.candidateIds.size() == 0 && d.candidates.size() == 0)
+          || (d.status == 'published' && d.candidateIds.size() in [8, 16]
+              && d.candidates.size() == d.candidateIds.size()
+              && d.candidateIds.toSet().size() == d.candidateIds.size()
+              && validCupCandidate(d.candidates[0], d.candidateIds[0])
+              && validCupCandidate(d.candidates[1], d.candidateIds[1])
+              && validCupCandidate(d.candidates[2], d.candidateIds[2])
+              && validCupCandidate(d.candidates[3], d.candidateIds[3])
+              && validCupCandidate(d.candidates[4], d.candidateIds[4])
+              && validCupCandidate(d.candidates[5], d.candidateIds[5])
+              && validCupCandidate(d.candidates[6], d.candidateIds[6])
+              && validCupCandidate(d.candidates[7], d.candidateIds[7])
+              && (d.candidateIds.size() == 8 || (
+                validCupCandidate(d.candidates[8], d.candidateIds[8])
+                && validCupCandidate(d.candidates[9], d.candidateIds[9])
+                && validCupCandidate(d.candidates[10], d.candidateIds[10])
+                && validCupCandidate(d.candidates[11], d.candidateIds[11])
+                && validCupCandidate(d.candidates[12], d.candidateIds[12])
+                && validCupCandidate(d.candidates[13], d.candidateIds[13])
+                && validCupCandidate(d.candidates[14], d.candidateIds[14])
+                && validCupCandidate(d.candidates[15], d.candidateIds[15])))));
+    }
+    match /worldCupOperators/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow list, create, update, delete: if false;
+    }
+    match /worldCups/{cupId} {
+      allow read: if request.auth != null;
+      allow create: if isWorldCupOperator() && validWorldCup()
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdAt == request.time;
+      allow update: if isWorldCupOperator() && resource.data.status == 'recruiting'
+        && validWorldCup()
+        && request.resource.data.createdBy == resource.data.createdBy
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if false;
+    }
+  }
+}

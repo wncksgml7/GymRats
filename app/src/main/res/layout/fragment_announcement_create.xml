@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true" android:background="#F5F6FB">
+    <LinearLayout android:id="@+id/newsForm" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="20dp">
+        <Button android:id="@+id/newsCancel" android:layout_width="wrap_content" android:layout_height="48dp" android:text="‹ 돌아가기" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="새로운 소식 작성" android:textSize="26sp" android:textStyle="bold" android:textColor="#202844" android:layout_marginTop="12dp" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="등록하면 홈 NEWS와 전체 공지 목록에 바로 공개됩니다." android:paddingTop="8dp" android:textColor="#657087" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="분류" android:layout_marginTop="24dp" android:labelFor="@id/newsCategory" />
+        <Spinner android:id="@+id/newsCategory" android:layout_width="match_parent" android:layout_height="48dp" />
+        <EditText android:id="@+id/newsTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_marginTop="12dp" android:hint="제목 (최대 100자)" android:inputType="textCapSentences" android:maxLength="100" android:maxLines="1" />
+        <EditText android:id="@+id/newsBody" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:hint="공지 내용을 입력해주세요. (최대 5,000자)" android:inputType="textMultiLine|textCapSentences" android:gravity="top|start" android:minLines="10" android:maxLength="5000" />
+        <TextView android:id="@+id/newsPublishStatus" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingTop="16dp" android:text="운영자 권한 확인 중…" android:textColor="#657087" />
+        <Button android:id="@+id/newsPublish" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="공지 등록" android:enabled="false" />
+    </LinearLayout>
+</ScrollView>

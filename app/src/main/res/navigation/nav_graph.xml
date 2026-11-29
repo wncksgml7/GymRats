@@ -26,9 +26,21 @@
         android:label="전체 랭킹" />
 
     <fragment
+        android:id="@+id/worldCupCreateFragment"
+        android:name="com.gymrats.ui.worldcup.WorldCupCreateFragment"
+        android:label="월드컵 만들기" />
+
+    <fragment
         android:id="@+id/homeFragment"
         android:name="com.gymrats.ui.home.HomeFragment"
         android:label="Home" />
+
+    <fragment
+        android:id="@+id/worldCupArchiveFragment"
+        android:name="com.gymrats.ui.worldcup.WorldCupFragment"
+        android:label="지난 월드컵">
+        <argument android:name="archive" app:argType="boolean" android:defaultValue="true" />
+    </fragment>
 
     <navigation
         android:id="@+id/communityGraph"
@@ -83,17 +95,8 @@
         <fragment
             android:id="@+id/worldCupFragment"
             android:name="com.gymrats.ui.worldcup.WorldCupFragment"
-            android:label="World Cup" />
-
-        <fragment
-            android:id="@+id/worldCupResultFragment"
-            android:name="com.gymrats.ui.worldcup.WorldCupResultFragment"
-            android:label="월드컵 결과">
-
-            <argument
-                android:name="winnerTitle"
-                app:argType="string" />
-
+            android:label="World Cup">
+            <deepLink app:uri="gymrats://worldcups" />
         </fragment>
 
         <fragment
@@ -108,6 +111,15 @@
         android:id="@+id/myPageFragment"
         android:name="com.gymrats.ui.profile.MyPageFragment"
         android:label="My Page" />
+
+    <fragment android:id="@+id/announcementListFragment"
+        android:name="com.gymrats.ui.news.AnnouncementListFragment" android:label="NEWS" />
+    <fragment android:id="@+id/announcementDetailFragment"
+        android:name="com.gymrats.ui.news.AnnouncementDetailFragment" android:label="공지 상세">
+        <argument android:name="announcementId" app:argType="string" />
+    </fragment>
+    <fragment android:id="@+id/announcementCreateFragment"
+        android:name="com.gymrats.ui.news.AnnouncementCreateFragment" android:label="공지 작성" />
 
     <!-- 알림 화면 -->
     <fragment

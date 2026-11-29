@@ -162,6 +162,23 @@
             android:layout_height="wrap_content"
             android:text="기구 선택" />
 
+        <CheckBox
+            android:id="@+id/checkJoinWorldCup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:layout_marginTop="20dp"
+            android:text="모집 중인 월드컵 후보로 참가 신청 (선택)" />
+        <Spinner
+            android:id="@+id/spinnerWorldCup"
+            android:layout_width="match_parent"
+            android:layout_height="48dp" />
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="운영자가 후보를 선정한 뒤 참가가 확정됩니다. 진행 중인 대진에는 추가되지 않습니다."
+            android:textSize="12sp" />
+
         <!-- 동영상 업로드가 끝나면 게시글 저장 -->
         <Button
             android:id="@+id/btnSubmitPost"

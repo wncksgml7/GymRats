@@ -41,76 +41,20 @@
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="알림 열기" />
         </LinearLayout>
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/bg_world_cup_card"
+            android:layout_marginTop="18dp"
+            android:background="@drawable/bg_news_card"
             android:orientation="vertical"
-            android:padding="18dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="진행 중"
-                android:textColor="#FFFFFF"
-                android:textSize="12sp"
-                android:textStyle="bold" />
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="운동 이상형 월드컵"
-                        android:textColor="#D7DCFF"
-                        android:textSize="13sp" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="덤벨 하나로&#10;최고의 운동 만들기"
-                        android:textColor="#FFFFFF"
-                        android:textSize="22sp"
-                        android:textStyle="bold" />
-
-                </LinearLayout>
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
-                    android:gravity="center"
-                    android:text="8강"
-                    android:textColor="#FFFFFF"
-                    android:textSize="24sp"
-                    android:textStyle="bold" />
-
+            android:padding="16dp">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
+                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="NEWS" android:textStyle="bold" android:textSize="22sp" android:textColor="#354285" />
+                <Button android:id="@+id/btnAllNews" android:layout_width="wrap_content" android:layout_height="48dp" android:text="전체 보기 ›" android:contentDescription="전체 공지사항 보기" />
             </LinearLayout>
-
-            <Button
-                android:id="@+id/btnWorldCupStart"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="end"
-                android:layout_marginTop="12dp"
-                android:backgroundTint="#FFFFFF"
-                android:text="시작하기"
-                android:textColor="#505CC7"
-                android:textStyle="bold" />
-
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="12dp" android:text="GymRats의 새로운 소식" android:textSize="13sp" android:textColor="#657087" />
+            <LinearLayout android:id="@+id/homeNewsRows" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
         </LinearLayout>
 
         <!-- 공식 운동 가이드 -->
