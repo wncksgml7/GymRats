@@ -30,6 +30,9 @@ import com.gymrats.ui.profile.MyPageFragment;
 public class MainActivity extends AppCompatActivity {
 
     private NavController navController;
+    private boolean worldCupFullscreen;
+    private boolean previousLightStatusBar, previousLightNavigationBar;
+    private int previousBarsBehavior;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -79,6 +82,7 @@ public class MainActivity extends AppCompatActivity {
                 (controller, destination, arguments) -> {
 
                     int currentId = destination.getId();
+                    setWorldCupFullscreen(currentId == R.id.worldCupMatchFragment || currentId == R.id.worldCupResultFragment);
 
                     boolean isCommunityScreen =
                             currentId == R.id.communityFragment ||
@@ -103,7 +107,9 @@ public class MainActivity extends AppCompatActivity {
                                     currentId == R.id.authorProfileFragment ||
                                     currentId == R.id.notificationFragment ||
                                     currentId == R.id.worldCupMatchFragment ||
-                                    currentId == R.id.worldCupCreateFragment;
+                                    currentId == R.id.worldCupResultFragment ||
+                                    currentId == R.id.worldCupCreateFragment ||
+                                    currentId == R.id.announcementCreateFragment;
 
                     bottomNavigation.setVisibility(
                             hideBottomNavigation ? View.GONE : View.VISIBLE
@@ -123,5 +129,26 @@ public class MainActivity extends AppCompatActivity {
                     false
             );
         });
+    }
+
+    private void setWorldCupFullscreen(boolean fullscreen) {
+        findViewById(R.id.appTitle).setVisibility(fullscreen ? View.GONE : View.VISIBLE);
+        androidx.core.view.WindowInsetsControllerCompat bars =
+                androidx.core.view.WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+        if (fullscreen && !worldCupFullscreen) {
+            previousLightStatusBar = bars.isAppearanceLightStatusBars();
+            previousLightNavigationBar = bars.isAppearanceLightNavigationBars();
+            previousBarsBehavior = bars.getSystemBarsBehavior();
+            bars.setAppearanceLightStatusBars(false);
+            bars.setAppearanceLightNavigationBars(false);
+            bars.setSystemBarsBehavior(androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            bars.hide(WindowInsetsCompat.Type.systemBars());
+        } else if (!fullscreen && worldCupFullscreen) {
+            bars.show(WindowInsetsCompat.Type.systemBars());
+            bars.setAppearanceLightStatusBars(previousLightStatusBar);
+            bars.setAppearanceLightNavigationBars(previousLightNavigationBar);
+            bars.setSystemBarsBehavior(previousBarsBehavior);
+        }
+        worldCupFullscreen = fullscreen;
     }
 }

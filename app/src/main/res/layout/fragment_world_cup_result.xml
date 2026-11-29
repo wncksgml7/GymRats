@@ -1,96 +1,54 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="#FFFCF0"
-    android:fillViewport="true">
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center_horizontal"
-        android:orientation="vertical"
-        android:padding="24dp">
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="32dp"
-            android:text="내 우승작"
-            android:textColor="#896724"
-            android:textSize="14sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:gravity="center"
-            android:text="당신의 우승작이&#10;결정됐습니다!"
-            android:textColor="#171717"
-            android:textSize="28sp" />
-
-        <com.google.android.material.card.MaterialCardView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            app:cardBackgroundColor="#FFFFFF"
-            app:cardCornerRadius="22dp"
-            app:cardElevation="0dp"
-            app:strokeColor="#E5D5A3"
-            app:strokeWidth="1dp">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_horizontal"
-                android:orientation="vertical"
-                android:padding="12dp">
-
-                <com.gymrats.ui.worldcup.CupThumbnailView
-                    android:id="@+id/imgWinner"
-                    android:layout_width="match_parent"
-                    android:layout_height="210dp"
-                    android:background="#EEE9DB"
-                    android:contentDescription="우승 운동법 사진"
-                    android:scaleType="centerCrop" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:text="내가 선택한 1등"
-                    android:textColor="#896724"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tvWinnerTitle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:gravity="center"
-                    android:paddingBottom="12dp"
-                    android:textColor="#171717"
-                    android:textSize="20sp" />
-
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
-
-        <Button
-            android:id="@+id/btnViewRanking"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="지난 월드컵 보기" />
-
-        <Button
-            android:id="@+id/btnCloseResult"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="돌아가기" />
-
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="#FFFFFF">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="64dp" android:gravity="center_vertical" android:paddingHorizontal="8dp">
+        <TextView android:id="@+id/btnBackResult" android:layout_width="48dp" android:layout_height="48dp"
+            android:text="‹" android:textSize="32sp" android:textColor="#232737" android:gravity="center"
+            android:background="?attr/selectableItemBackgroundBorderless" android:clickable="true" android:focusable="true" android:contentDescription="월드컵으로 돌아가기" />
+        <TextView android:id="@+id/tvCupTitle" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:gravity="center" android:maxLines="2" android:ellipsize="end" android:textColor="#232737" android:textSize="18sp" android:textStyle="bold" />
+        <Space android:layout_width="48dp" android:layout_height="1dp" />
     </LinearLayout>
-</ScrollView>
+    <androidx.core.widget.NestedScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:fillViewport="true">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="16dp" android:paddingBottom="24dp">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="우승"
+                android:gravity="center" android:paddingTop="8dp" android:paddingBottom="16dp" android:textColor="#A47B24" android:textSize="28sp" android:textStyle="bold" />
+            <androidx.constraintlayout.widget.ConstraintLayout android:layout_width="match_parent" android:layout_height="wrap_content">
+                <FrameLayout android:id="@+id/winnerVideoFrame" android:layout_width="0dp" android:layout_height="0dp"
+                    app:layout_constraintStart_toStartOf="parent" app:layout_constraintEnd_toEndOf="parent" app:layout_constraintTop_toTopOf="parent"
+                    app:layout_constraintBottom_toBottomOf="parent" app:layout_constraintDimensionRatio="H,9:16" android:background="#000000">
+                    <androidx.media3.ui.PlayerView android:id="@+id/winnerPlayer" android:layout_width="match_parent" android:layout_height="match_parent"
+                        app:resize_mode="fit" app:surface_type="texture_view" app:use_controller="true" app:show_buffering="when_playing"
+                        app:show_timeout="2500" app:shutter_background_color="#000000" android:visibility="invisible" />
+                    <com.gymrats.ui.worldcup.CupThumbnailView android:id="@+id/winnerPoster" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="우승 영상 미리보기" />
+                    <Button android:id="@+id/btnPlayWinner" android:layout_width="wrap_content" android:layout_height="48dp" android:layout_gravity="center"
+                        android:text="▶ 재생" android:contentDescription="우승 영상 재생" android:backgroundTint="#CC252A40" android:textColor="#FFFFFF" />
+                    <TextView android:id="@+id/winnerVideoStatus" android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:layout_gravity="bottom" android:gravity="center" android:padding="8dp" android:background="#CC090A0F"
+                        android:textColor="#FFFFFF" android:textSize="12sp" android:visibility="gone" android:accessibilityLiveRegion="polite" />
+                </FrameLayout>
+            </androidx.constraintlayout.widget.ConstraintLayout>
+            <Button android:id="@+id/btnViewRanking" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="16dp" android:text="랭킹보기" />
+            <TextView android:id="@+id/textCupCommentHeading" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="28dp" android:layout_marginBottom="12dp" android:text="사용자 의견" android:textSize="20sp" android:textStyle="bold" android:textColor="#343A48" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:background="#F6F7FA" android:padding="14dp">
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="닉네임" android:textStyle="bold" android:textColor="#566075" />
+                <TextView android:id="@+id/textCupCommentNickname" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:minHeight="48dp" android:gravity="center_vertical" android:text="회원" android:textColor="#343A48" android:textSize="15sp" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="한마디 남기기" android:textStyle="bold" android:textColor="#566075" android:labelFor="@id/editCupComment" />
+                <EditText android:id="@+id/editCupComment" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp" android:background="#FFFFFF" android:padding="12dp" android:gravity="top|start"
+                    android:hint="메시지를 입력하세요" android:inputType="textMultiLine|textCapSentences" android:minLines="3" android:maxLines="6" android:maxLength="1000" android:textColor="#343A48" android:textColorHint="#8991A1" />
+                <Button android:id="@+id/btnSendCupComment" android:layout_width="match_parent" android:layout_height="52dp"
+                    android:layout_marginTop="8dp" android:backgroundTint="#16A995" android:textColor="#FFFFFF" android:text="댓글 등록" />
+            </LinearLayout>
+            <TextView android:id="@+id/textCupCommentStatus" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:paddingVertical="12dp" android:textColor="#657087" android:textSize="13sp" android:accessibilityLiveRegion="polite" />
+            <Button android:id="@+id/btnRetryCupComments" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="댓글 다시 불러오기" android:visibility="gone" />
+            <LinearLayout android:id="@+id/cupCommentRows" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
+            <Button android:id="@+id/btnMoreCupComments" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="이전 댓글 더 보기" android:visibility="gone" />
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+</LinearLayout>

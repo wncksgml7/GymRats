@@ -178,6 +178,7 @@ public class HomeFragment extends Fragment {
             @Nullable Bundle state) {
 
         super.onViewCreated(view, state);
+        new com.gymrats.ui.news.HomeNewsController(this, view);
         initFirestore();
 
         widgetContainer = view.findViewById(R.id.widgetContainer);

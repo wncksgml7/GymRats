@@ -26,7 +26,8 @@ async function main() {
     const admin = env.authenticatedContext('operator').firestore();
     const user = env.authenticatedContext('user').firestore();
     function cup(n, status = 'published') {
-      const candidates = Array.from({length:n}, (_, i) => ({postId: 'post' + i, title: '운동 후보 ' + i, thumbnailPath: 'posts/author/post' + i + '/thumbnail.jpg'}));
+      const candidates = Array.from({length:n}, (_, i) => ({postId: 'post' + i, title: '운동 후보 ' + i,
+        thumbnailPath: 'posts/author/post' + i + '/thumbnail.jpg', videoPath: 'posts/author/post' + i + '/video'}));
       return { title: 'Test cup', status, startAt: Timestamp.fromMillis(Date.now() + 60000),
         endAt: Timestamp.fromMillis(Date.now() + 86400000), candidateIds: candidates.map(c => c.postId),
         candidates, createdBy: 'operator', createdAt: serverTimestamp(), updatedAt: serverTimestamp(), schemaVersion: 1 };

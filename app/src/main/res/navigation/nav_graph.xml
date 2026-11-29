@@ -112,6 +112,15 @@
         android:name="com.gymrats.ui.profile.MyPageFragment"
         android:label="My Page" />
 
+    <fragment android:id="@+id/announcementListFragment"
+        android:name="com.gymrats.ui.news.AnnouncementListFragment" android:label="NEWS" />
+    <fragment android:id="@+id/announcementDetailFragment"
+        android:name="com.gymrats.ui.news.AnnouncementDetailFragment" android:label="공지 상세">
+        <argument android:name="announcementId" app:argType="string" />
+    </fragment>
+    <fragment android:id="@+id/announcementCreateFragment"
+        android:name="com.gymrats.ui.news.AnnouncementCreateFragment" android:label="공지 작성" />
+
     <!-- 알림 화면 -->
     <fragment
         android:id="@+id/notificationFragment"

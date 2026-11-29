@@ -1,177 +1,72 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="#12141C"
-    android:orientation="vertical"
-    android:padding="16dp">
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
-
-        <TextView
-            android:id="@+id/btnCloseWorldCup"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center"
-            android:contentDescription="월드컵 닫기"
-            android:text="&#215;"
-            android:textColor="#FFFFFF"
-            android:textSize="28sp" />
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
-            android:layout_marginEnd="12dp"
-            android:layout_weight="1"
-            android:orientation="vertical">
-
-            <TextView
-                android:id="@+id/tvRoundStatus"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center"
-                android:text="8강 · 1/4 대결"
-                android:textColor="#FFFFFF"
-                android:textSize="16sp"
-                android:textStyle="bold" />
-
-            <ProgressBar
-                android:id="@+id/progressMatch"
-                style="?android:attr/progressBarStyleHorizontal"
-                android:layout_width="match_parent"
-                android:layout_height="4dp"
-                android:layout_marginTop="8dp"
-                android:max="4"
-                android:progress="0"
-                android:progressBackgroundTint="#343847"
-                android:progressTint="#8998FF" />
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="#090A0F" android:orientation="vertical" android:padding="12dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="56dp" android:gravity="center_vertical">
+        <TextView android:id="@+id/btnCloseWorldCup" android:layout_width="48dp" android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless" android:clickable="true" android:focusable="true"
+            android:gravity="center" android:contentDescription="월드컵 닫기" android:text="×" android:textColor="#FFFFFF" android:textSize="30sp" />
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+            <ProgressBar android:id="@+id/progressMatch" style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent" android:layout_height="4dp" android:max="4" android:progress="0"
+                android:progressBackgroundTint="#2A2D3C" android:progressTint="#A3ABFF" />
+            <TextView android:id="@+id/tvRoundStatus" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="8dp" android:gravity="center" android:text="후보 불러오는 중…"
+                android:textColor="#FFFFFF" android:textSize="15sp" android:textStyle="bold" />
         </LinearLayout>
-
-        <Button
-            android:id="@+id/btnSaveWorldCup"
-            android:layout_width="wrap_content"
-            android:layout_height="48dp"
-            android:backgroundTint="#262932"
-            android:enabled="false"
-            android:text="저장"
-            android:textColor="#FFFFFF" />
+        <Space android:layout_width="48dp" android:layout_height="1dp" />
     </LinearLayout>
-
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="24dp"
-        android:gravity="center"
-        android:text="더 좋은 운동법을 선택하세요"
-        android:textColor="#C1C7D6"
-        android:textSize="14sp" />
-
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:gravity="center"
-        android:text="VS"
-        android:textColor="#8998FF"
-        android:textSize="26sp"
-        android:textStyle="bold|italic" />
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:layout_marginTop="20dp"
-        android:baselineAligned="false"
-        android:orientation="horizontal">
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_marginEnd="6dp"
-            android:layout_weight="1"
-            android:background="#202330"
-            android:orientation="vertical"
-            android:padding="12dp">
-
-            <com.gymrats.ui.worldcup.CupThumbnailView
-                android:id="@+id/imageLeftCandidate"
-                android:layout_width="match_parent"
-                android:layout_height="0dp"
-                android:layout_weight="1"
-                android:layout_marginBottom="12dp"
-                android:contentDescription="왼쪽 후보 운동 썸네일" />
-
-            <TextView
-                android:id="@+id/tvLeftCandidateTitle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:minLines="2"
-                android:text="덤벨 플라이"
-                android:textColor="#FFFFFF"
-                android:textSize="18sp"
-                android:textStyle="bold" />
-
-            <Button
-                android:id="@+id/btnSelectLeft"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:text="선택하기" />
-
+    <Button android:id="@+id/btnRetryCandidates" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="후보 다시 불러오기" android:visibility="gone" />
+    <LinearLayout android:id="@+id/panelLeft" android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:orientation="vertical" android:background="#090A0F">
+        <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:background="#000000">
+            <androidx.media3.ui.PlayerView android:id="@+id/playerLeft" android:layout_width="match_parent" android:layout_height="match_parent"
+                android:visibility="invisible" app:resize_mode="fit" app:surface_type="texture_view" app:use_controller="true"
+                app:show_buffering="when_playing" app:show_timeout="2500" app:shutter_background_color="#000000" />
+            <com.gymrats.ui.worldcup.CupThumbnailView android:id="@+id/imageLeftCandidate"
+                android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="위 후보 영상 미리보기" />
+            <Button android:id="@+id/btnPlayLeft" android:layout_width="wrap_content" android:layout_height="48dp"
+                android:layout_gravity="center" android:text="▶ 재생" android:contentDescription="위 후보 영상 재생"
+                android:backgroundTint="#CC252A40" android:textColor="#FFFFFF" android:visibility="gone" />
+            <TextView android:id="@+id/videoStatusLeft" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_gravity="bottom" android:gravity="center" android:padding="8dp" android:background="#CC090A0F"
+                android:textColor="#FFFFFF" android:textSize="12sp" android:visibility="gone" android:accessibilityLiveRegion="polite" />
+        </FrameLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" android:gravity="center_vertical">
+            <TextView android:id="@+id/tvLeftCandidateTitle" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                android:layout_marginEnd="12dp" android:maxLines="2" android:ellipsize="end" android:textColor="#FFFFFF" android:textSize="16sp" android:textStyle="bold" />
+            <Button android:id="@+id/btnSelectLeft" android:layout_width="wrap_content" android:layout_height="48dp"
+                android:minWidth="96dp" android:text="선택" android:contentDescription="위 후보 선택" android:backgroundTint="#7974D7" android:textColor="#FFFFFF" />
         </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_marginStart="6dp"
-            android:layout_weight="1"
-            android:background="#202330"
-            android:orientation="vertical"
-            android:padding="12dp">
-
-            <com.gymrats.ui.worldcup.CupThumbnailView
-                android:id="@+id/imageRightCandidate"
-                android:layout_width="match_parent"
-                android:layout_height="0dp"
-                android:layout_weight="1"
-                android:layout_marginBottom="12dp"
-                android:contentDescription="오른쪽 후보 운동 썸네일" />
-
-            <TextView
-                android:id="@+id/tvRightCandidateTitle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:minLines="2"
-                android:text="원암 덤벨 로우"
-                android:textColor="#FFFFFF"
-                android:textSize="18sp"
-                android:textStyle="bold" />
-
-            <Button
-                android:id="@+id/btnSelectRight"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:text="선택하기" />
-
-        </LinearLayout>
-
     </LinearLayout>
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center"
-        android:paddingTop="12dp"
-        android:text="후보를 누르면 다음 라운드로 진출합니다."
-        android:textColor="#A6AEC2"
-        android:textSize="12sp" />
-
+    <LinearLayout android:layout_width="match_parent" android:layout_height="36dp" android:gravity="center_vertical">
+        <View android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" android:background="#34374A" />
+        <TextView android:layout_width="64dp" android:layout_height="match_parent" android:gravity="center"
+            android:text="VS" android:textColor="#A3ABFF" android:textSize="22sp" android:textStyle="bold|italic" />
+        <View android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" android:background="#34374A" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/panelRight" android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:orientation="vertical" android:background="#090A0F">
+        <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:background="#000000">
+            <androidx.media3.ui.PlayerView android:id="@+id/playerRight" android:layout_width="match_parent" android:layout_height="match_parent"
+                android:visibility="invisible" app:resize_mode="fit" app:surface_type="texture_view" app:use_controller="true"
+                app:show_buffering="when_playing" app:show_timeout="2500" app:shutter_background_color="#000000" />
+            <com.gymrats.ui.worldcup.CupThumbnailView android:id="@+id/imageRightCandidate"
+                android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="아래 후보 영상 미리보기" />
+            <Button android:id="@+id/btnPlayRight" android:layout_width="wrap_content" android:layout_height="48dp"
+                android:layout_gravity="center" android:text="▶ 재생" android:contentDescription="아래 후보 영상 재생"
+                android:backgroundTint="#CC252A40" android:textColor="#FFFFFF" android:visibility="gone" />
+            <TextView android:id="@+id/videoStatusRight" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_gravity="bottom" android:gravity="center" android:padding="8dp" android:background="#CC090A0F"
+                android:textColor="#FFFFFF" android:textSize="12sp" android:visibility="gone" android:accessibilityLiveRegion="polite" />
+        </FrameLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" android:gravity="center_vertical">
+            <TextView android:id="@+id/tvRightCandidateTitle" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                android:layout_marginEnd="12dp" android:maxLines="2" android:ellipsize="end" android:textColor="#FFFFFF" android:textSize="16sp" android:textStyle="bold" />
+            <Button android:id="@+id/btnSelectRight" android:layout_width="wrap_content" android:layout_height="48dp"
+                android:minWidth="96dp" android:text="선택" android:contentDescription="아래 후보 선택" android:backgroundTint="#7974D7" android:textColor="#FFFFFF" />
+        </LinearLayout>
+    </LinearLayout>
 </LinearLayout>

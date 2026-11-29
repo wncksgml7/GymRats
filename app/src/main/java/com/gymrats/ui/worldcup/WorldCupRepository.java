@@ -52,7 +52,9 @@ public final class WorldCupRepository {
             Object id = map.get("postId"), title = map.get("title"), path = map.get("thumbnailPath");
             if (!(id instanceof String) || !(title instanceof String)
                     || ((String) title).trim().isEmpty() || !ids.add((String) id)) return new ArrayList<>();
-            result.add(new WorldCupCandidate((String) id, (String) title, path instanceof String ? (String) path : null));
+            Object video = map.get("videoPath");
+            result.add(new WorldCupCandidate((String) id, (String) title,
+                    path instanceof String ? (String) path : null, video instanceof String ? (String) video : null));
         }
         if (result.size() != 8 && result.size() != 16) result.clear();
         return result;
@@ -83,7 +85,8 @@ public final class WorldCupRepository {
                 }
                 Map<String, Object> candidate = new HashMap<>();
                 candidate.put("postId", postId); candidate.put("title", postTitle);
-                candidate.put("thumbnailPath", post.getString("thumbnailPath")); frozen.add(candidate);
+                candidate.put("thumbnailPath", post.getString("thumbnailPath"));
+                candidate.put("videoPath", post.getString("videoPath")); frozen.add(candidate);
             }
             Map<String, Object> data = new HashMap<>();
             data.put("title", title.trim()); data.put("startAt", new Timestamp(start));

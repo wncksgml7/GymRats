@@ -29,7 +29,8 @@ public class WorldCupMatchFragment extends Fragment {
 
     private static final String PREFS_NAME = "world_cup";
     private String cupId = WorldCupCatalog.CURRENT;
-    private String choicesKey;
+    private String cupTitle;
+    private CupVideoPlayback videos;
 
     private FragmentWorldCupMatchBinding binding;
 
@@ -56,11 +57,23 @@ public class WorldCupMatchFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
         cupId = getArguments() == null ? WorldCupCatalog.CURRENT
                 : getArguments().getString("cupId", WorldCupCatalog.CURRENT);
+        cupTitle = WorldCupCatalog.title(cupId);
         if (cupId.isEmpty() || cupId.contains("/")) {
             NavHostFragment.findNavController(this).popBackStack();
             return;
         }
-        choicesKey = WorldCupCatalog.key(cupId);
+        // Old saved sessions are no longer resumed. Only Android view recreation preserves this match.
+        worldCupPrefs().edit().remove(WorldCupCatalog.key(cupId)).apply();
+        videos = new CupVideoPlayback(requireActivity().getApplication(), binding.playerLeft, binding.playerRight,
+                binding.imageLeftCandidate, binding.imageRightCandidate, binding.btnPlayLeft, binding.btnPlayRight,
+                binding.videoStatusLeft, binding.videoStatusRight);
+        int padding = Math.round(12 * getResources().getDisplayMetrics().density);
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(view, (v, insets) -> {
+            androidx.core.graphics.Insets cutout = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.displayCutout());
+            v.setPadding(padding + cutout.left, padding + cutout.top, padding + cutout.right, padding + cutout.bottom);
+            return insets;
+        });
+        androidx.core.view.ViewCompat.requestApplyInsets(view);
         if (savedInstanceState != null) {
             choices.setLength(0);
             choices.append(savedInstanceState.getString("choices", ""));
@@ -72,13 +85,7 @@ public class WorldCupMatchFragment extends Fragment {
         binding.btnCloseWorldCup.setOnClickListener(v ->
                 NavHostFragment.findNavController(this).popBackStack());
 
-        binding.btnSaveWorldCup.setOnClickListener(v -> {
-            worldCupPrefs().edit()
-                    .putString(choicesKey, choices.toString())
-                    .apply();
-
-            NavHostFragment.findNavController(this).popBackStack();
-        });
+        binding.btnRetryCandidates.setOnClickListener(v -> loadCandidates());
 
         loadCandidates();
     }
@@ -91,7 +98,7 @@ public class WorldCupMatchFragment extends Fragment {
         binding.tvRightCandidateTitle.setText("");
         binding.btnSelectLeft.setEnabled(false);
         binding.btnSelectRight.setEnabled(false);
-        binding.btnSaveWorldCup.setEnabled(false);
+        binding.btnRetryCandidates.setVisibility(View.GONE);
 
         if (java.util.Arrays.asList(WorldCupCatalog.ARCHIVE_IDS).contains(cupId)) {
             restoreRound(WorldCupCatalog.demoCandidates(cupId));
@@ -103,6 +110,8 @@ public class WorldCupMatchFragment extends Fragment {
                     .get(com.google.firebase.firestore.Source.SERVER).addOnSuccessListener(cup -> {
                         if (binding != loadingBinding) return;
                         List<WorldCupCandidate> candidates = WorldCupRepository.candidates(cup);
+                        String title = cup.getString("title");
+                        if (title != null && !title.trim().isEmpty()) cupTitle = title;
                         if (!WorldCupRepository.canPlay(cup, System.currentTimeMillis()) || candidates.isEmpty()) {
                             showCandidateLoadError(); return;
                         }
@@ -139,7 +148,7 @@ public class WorldCupMatchFragment extends Fragment {
                         candidates.add(new WorldCupCandidate(
                                 post.getId(),
                                 title,
-                                post.getString("thumbnailPath")
+                                post.getString("thumbnailPath"), post.getString("videoPath")
                         ));
                     }
 
@@ -155,9 +164,6 @@ public class WorldCupMatchFragment extends Fragment {
 
     private void restoreRound(List<WorldCupCandidate> candidates) {
         String previousChoices = choices.toString();
-        if (previousChoices.isEmpty()) {
-            previousChoices = worldCupPrefs().getString(choicesKey, "");
-        }
 
         currentRound = candidates;
         nextRound.clear();
@@ -174,12 +180,7 @@ public class WorldCupMatchFragment extends Fragment {
         showMatch();
         binding.btnSelectLeft.setEnabled(true);
         binding.btnSelectRight.setEnabled(true);
-        binding.btnSaveWorldCup.setEnabled(true);
-        binding.btnSaveWorldCup.setText("저장");
-        binding.btnSaveWorldCup.setOnClickListener(v -> {
-            worldCupPrefs().edit().putString(choicesKey, choices.toString()).apply();
-            NavHostFragment.findNavController(this).popBackStack();
-        });
+
     }
 
     private void showMatch() {
@@ -200,8 +201,7 @@ public class WorldCupMatchFragment extends Fragment {
 
         binding.tvLeftCandidateTitle.setText(leftCandidate.title);
         binding.tvRightCandidateTitle.setText(rightCandidate.title);
-        binding.imageLeftCandidate.load(leftCandidate.thumbnailPath);
-        binding.imageRightCandidate.load(rightCandidate.thumbnailPath);
+        videos.bind(leftCandidate, rightCandidate, java.util.Arrays.asList(WorldCupCatalog.ARCHIVE_IDS).contains(cupId));
     }
 
     private void selectCandidate(int side) {
@@ -210,7 +210,6 @@ public class WorldCupMatchFragment extends Fragment {
         advanceMatch(side);
 
         if (currentRound.size() == 1) {
-            worldCupPrefs().edit().remove(choicesKey).apply();
             showWinner(currentRound.get(0));
             return;
         }
@@ -235,6 +234,9 @@ public class WorldCupMatchFragment extends Fragment {
     private void showWinner(WorldCupCandidate winner) {
         Bundle args = new Bundle();
         args.putString("winnerTitle", winner.title);
+        args.putString("cupTitle", cupTitle);
+        args.putString("winnerPostId", winner.postId);
+        args.putString("winnerVideoPath", winner.videoPath);
         args.putString("cupId", cupId);
         args.putString("winnerThumbnail", winner.thumbnailPath);
         worldCupPrefs().edit().putString("winner_" + cupId, winner.title).apply();
@@ -249,9 +251,7 @@ public class WorldCupMatchFragment extends Fragment {
 
     private void showCandidateLoadError() {
         binding.tvRoundStatus.setText("후보를 불러오지 못했습니다");
-        binding.btnSaveWorldCup.setText("재시도");
-        binding.btnSaveWorldCup.setEnabled(true);
-        binding.btnSaveWorldCup.setOnClickListener(v -> loadCandidates());
+        binding.btnRetryCandidates.setVisibility(View.VISIBLE);
         Toast.makeText(requireContext(),
                 "대진 공개 여부, 시작 시각 또는 네트워크 연결을 확인해주세요.",
                 Toast.LENGTH_SHORT).show();
@@ -268,7 +268,28 @@ public class WorldCupMatchFragment extends Fragment {
     }
 
     @Override
+    public void onResume() {
+        super.onResume();
+        if (videos != null) videos.start();
+        androidx.core.view.WindowCompat.getInsetsController(requireActivity().getWindow(), requireActivity().getWindow().getDecorView())
+                .hide(androidx.core.view.WindowInsetsCompat.Type.systemBars());
+    }
+
+    @Override
+    public void onPause() {
+        if (videos != null) videos.pause();
+        super.onPause();
+    }
+
+    @Override
+    public void onStop() {
+        if (videos != null) videos.stop();
+        super.onStop();
+    }
+
+    @Override
     public void onDestroyView() {
+        if (videos != null) { videos.dispose(); videos = null; }
         super.onDestroyView();
         binding = null;
     }

@@ -165,9 +165,7 @@ public class WorldCupFragment extends Fragment {
         clock.removeCallbacks(refreshClock); super.onPause();
     }
     private void playButton(LinearLayout parent, String id) {
-        boolean saved = !requireContext().getSharedPreferences("world_cup", Context.MODE_PRIVATE)
-                .getString(WorldCupCatalog.key(id), "").isEmpty();
-        button(parent, saved ? "이어서 플레이  →" : "바로 플레이  →", () -> play(id));
+        button(parent, "바로 플레이  →", () -> play(id));
     }
     private void play(String id) {
         Bundle args = new Bundle(); args.putString("cupId", id);
