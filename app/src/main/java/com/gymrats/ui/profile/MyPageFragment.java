@@ -57,6 +57,10 @@ public class MyPageFragment extends Fragment {
     private static final int MY_POSTS_PREVIEW = 4;
     private PostAdapter myPostsAdapter;
 
+    private static final int COLLECTION_PREVIEW = 4;
+    private final BookmarkCollections bookmarkCollections = new BookmarkCollections();
+    private BookmarkCollectionAdapter collectionsAdapter;
+
     // profileModules의 type → 화면의 카드 
     private final Map<String, View> moduleViews = new HashMap<>();
 
@@ -95,7 +99,10 @@ public class MyPageFragment extends Fragment {
         view.findViewById(R.id.btnShop).setOnClickListener(notReady);
         view.findViewById(R.id.tvAchievementAll).setOnClickListener(notReady);
         view.findViewById(R.id.tvTrophyManage).setOnClickListener(notReady);
-        view.findViewById(R.id.tvCollectionCount).setOnClickListener(notReady);
+
+
+        view.findViewById(R.id.tvCollectionCount).setOnClickListener(v ->
+                NavHostFragment.findNavController(this).navigate(R.id.bookmarkCollectionsFragment));
 
         view.findViewById(R.id.tvMyPostsAll).setOnClickListener(v ->
                 NavHostFragment.findNavController(this).navigate(R.id.myPostsFragment));
@@ -112,6 +119,13 @@ public class MyPageFragment extends Fragment {
         rvMyPosts.setLayoutManager(new GridLayoutManager(requireContext(), 2));
         rvMyPosts.setNestedScrollingEnabled(false);
         rvMyPosts.setAdapter(myPostsAdapter);
+
+        // 북마크 컬렉션 카드: 미리보기 2열, 누르면 그 컬렉션 상세
+        collectionsAdapter = new BookmarkCollectionAdapter(this::openCollection);
+        RecyclerView rvCollections = view.findViewById(R.id.rvCollections);
+        rvCollections.setLayoutManager(new GridLayoutManager(requireContext(), 2));
+        rvCollections.setNestedScrollingEnabled(false);
+        rvCollections.setAdapter(collectionsAdapter);
 
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
         TextView textEmail = view.findViewById(R.id.textEmail);
@@ -187,6 +201,7 @@ public class MyPageFragment extends Fragment {
             //프로필을 먼저 보여 준 뒤 따로 불러옴(게시글 조회가 늦거나 실패해도 화면은 일단 열림)
             loadMyPosts(view, request, uid);
             loadCommentCount(view, request, uid);
+            loadCollections(view, request);
         });
     }
 
@@ -218,6 +233,30 @@ public class MyPageFragment extends Fragment {
         });
     }
 
+    // 북마크 컬렉션 카드: 폴더 수와 미리보기(전체 저장 + 컬렉션, 최대 4장)
+    private void loadCollections(View view, int request) {
+        TextView count = view.findViewById(R.id.tvCollectionCount);
+        bookmarkCollections.load().addOnCompleteListener(task -> {
+            if (!isAdded() || getView() != view || request != loadRequest) return;
+            if (!task.isSuccessful()) {
+                collectionsAdapter.submitCards(Collections.emptyList());
+                count.setText("— 폴더 ›");
+                return;
+            }
+            List<BookmarkCollectionAdapter.Card> cards = BookmarkCollectionAdapter.cardsFrom(task.getResult());
+            collectionsAdapter.submitCards(cards.subList(0, Math.min(COLLECTION_PREVIEW, cards.size())));
+            count.setText(task.getResult().collections.size() + "개 폴더 ›");
+        });
+    }
+
+    // 컬렉션 카드를 누르면 상세 화면으로 ("전체 저장"은 빈 ID)
+    private void openCollection(BookmarkCollectionAdapter.Card card) {
+        Bundle args = new Bundle();
+        args.putString(CollectionDetailFragment.ARG_COLLECTION_ID,
+                card.collectionId == null ? "" : card.collectionId);
+        NavHostFragment.findNavController(this).navigate(R.id.collectionDetailFragment, args);
+    }
+
     private void showLoadError(View view, int message) {
         view.findViewById(R.id.progressMyPage).setVisibility(View.GONE);
         view.findViewById(R.id.btnRetryMyPage).setVisibility(View.VISIBLE);
@@ -235,6 +274,8 @@ public class MyPageFragment extends Fragment {
         ProfileImageLoader.clear(requireView().findViewById(R.id.ivProfile));
         ((RecyclerView) requireView().findViewById(R.id.rvMyPosts)).setAdapter(null);
         myPostsAdapter = null;
+        ((RecyclerView) requireView().findViewById(R.id.rvCollections)).setAdapter(null);
+        collectionsAdapter = null;
         moduleViews.clear();
         super.onDestroyView();
     }
