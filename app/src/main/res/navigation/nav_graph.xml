@@ -145,4 +145,22 @@
         android:name="com.gymrats.ui.profile.MyCommentsFragment"
         android:label="내가 쓴 후기·댓글" />
 
+    <!-- 북마크 컬렉션 목록 -->
+    <fragment
+        android:id="@+id/bookmarkCollectionsFragment"
+        android:name="com.gymrats.ui.profile.BookmarkCollectionsFragment"
+        android:label="북마크 컬렉션" />
+
+    <!-- 컬렉션 상세 (collectionId가 비어 있으면 전체 저장) -->
+    <fragment
+        android:id="@+id/collectionDetailFragment"
+        android:name="com.gymrats.ui.profile.CollectionDetailFragment"
+        android:label="컬렉션">
+
+        <argument
+            android:name="collectionId"
+            android:defaultValue=""
+            app:argType="string" />
+    </fragment>
+
 </navigation>
