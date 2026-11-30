@@ -66,9 +66,21 @@ public class PostInteractionsTest {
             for (String kind : new String[]{"reviews", "comments"}) {
                 String id = kind.equals("reviews") ? review : comment;
                 String reply = UUID.randomUUID().toString();
-                await(repo.addReply(repo.post(post).collection(kind).document(id), reply, "자세를 먼저 익혀 보세요."));
-                await(repo.addReply(repo.post(post).collection(kind).document(id), reply, "자세를 먼저 익혀 보세요."));
-                assertEquals(1, PostInteractions.count(await(repo.post(post).collection(kind).document(id).get()), "replyCount"));
+                com.google.firebase.firestore.DocumentReference entry = repo.post(post).collection(kind).document(id);
+                await(repo.addReply(entry, reply, "자세를 먼저 익혀 보세요."));
+                await(repo.addReply(entry, reply, "자세를 먼저 익혀 보세요."));
+                assertEquals(1, PostInteractions.count(await(entry.get()), "replyCount"));
+                await(repo.setEntryLiked(entry, true));
+                await(repo.setEntryLiked(entry, true));
+                assertEquals(1, PostInteractions.count(await(entry.get()), "likeCount"));
+                assertTrue(await(repo.entryLike(entry).get()).exists());
+                await(repo.setEntryLiked(entry, false));
+                assertEquals(0, PostInteractions.count(await(entry.get()), "likeCount"));
+                com.google.firebase.firestore.DocumentReference replyEntry = entry.collection("replies").document(reply);
+                await(repo.setEntryLiked(replyEntry, true));
+                assertEquals(1, PostInteractions.count(await(replyEntry.get()), "likeCount"));
+                await(repo.setEntryLiked(replyEntry, false));
+                assertEquals(0, PostInteractions.count(await(replyEntry.get()), "likeCount"));
             }
             await(repo.setBookmarked(post, true));
             Object savedAt = await(repo.bookmark(post).get()).get("savedAt");
@@ -111,8 +123,8 @@ public class PostInteractionsTest {
                 activity.findViewById(R.id.bottomNavigation).setVisibility(View.GONE);
                 activity.findViewById(R.id.btnCommentsTab).performClick();
                 LinearLayout composer = activity.findViewById(R.id.commentComposer);
-                ((EditText) composer.getChildAt(0)).setText("화면에서 등록하는 자유 댓글 테스트입니다.");
-                composer.getChildAt(1).performClick();
+                ((EditText) composer.findViewWithTag("commentInput")).setText("화면에서 등록하는 자유 댓글 테스트입니다.");
+                composer.findViewWithTag("commentSend").performClick();
             });
             boolean saved = false;
             for (int i = 0; i < 40; i++) {

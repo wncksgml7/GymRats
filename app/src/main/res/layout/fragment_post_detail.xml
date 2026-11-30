@@ -1,240 +1,446 @@
-<?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<?xml version='1.0' encoding='utf-8'?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:theme="@style/PostDetailTheme"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical">
-
-    <!-- 뒤로가기와 화면 제목 -->
-    <LinearLayout
+    android:orientation="vertical"
+    android:background="@color/detail_background">
+    <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:padding="12dp">
-
-        <ImageButton
+        android:layout_height="56dp"
+        android:background="@color/detail_card">
+        <TextView
+            style="@style/DetailStrong"
+            android:text="게시글 상세"
+            android:layout_width="match_parent"
+            android:layout_gravity="center"
+            android:gravity="center"
+            android:textSize="18sp" />
+        <androidx.appcompat.widget.AppCompatImageButton
             android:id="@+id/btnBack"
             android:layout_width="48dp"
             android:layout_height="48dp"
+            android:padding="@dimen/detail_margin"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="뒤로가기"
-            android:src="@drawable/ic_arrow_back" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:text="운동법 상세"
-            android:textSize="22sp"
-            android:textStyle="bold" />
-
-    </LinearLayout>
-
+            app:srcCompat="@drawable/detail_ic_back"
+            app:tint="@color/detail_icon"
+            android:contentDescription="뒤로 가기"
+            android:layout_gravity="start|center_vertical" />
+        <androidx.appcompat.widget.AppCompatImageButton
+            android:id="@+id/btnPostMore"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:padding="@dimen/detail_margin"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            app:srcCompat="@drawable/detail_ic_more"
+            app:tint="@color/detail_icon"
+            android:contentDescription="게시글 더보기"
+            android:layout_gravity="end|center_vertical" />
+    </FrameLayout>
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/detail_line" />
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1">
-
-        <!-- 게시글 내용 -->
         <ScrollView
             android:id="@+id/scrollPostDetail"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:visibility="gone">
-
+            android:visibility="gone"
+            android:fillViewport="true"
+            android:clipToPadding="false">
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="20dp">
-
-                <!-- 세로 영상도 잘리지 않도록 원본 비율에 맞춰 재생합니다. -->
-                <androidx.media3.ui.PlayerView
-                    android:id="@+id/postVideoPlayer"
-                    android:layout_width="match_parent"
-                    android:layout_height="280dp"
-                    android:layout_marginBottom="12dp"
-                    android:background="#17151D"
-                    android:contentDescription="@string/post_video_description"
-                    android:visibility="gone"
-                    app:resize_mode="fit"
-                    app:surface_type="texture_view"
-                    app:show_buffering="always"
-                    app:use_controller="true" />
-
-                <TextView
-                    android:id="@+id/textVideoPlaybackStatus"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="8dp"
-                    android:text="@string/post_video_loading"
-                    android:textSize="14sp" />
-
-                <Button
-                    android:id="@+id/btnRetryVideo"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/post_video_retry"
-                    android:visibility="gone" />
-
-                <TextView
-                    android:id="@+id/textDetailTitle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:textSize="24sp"
-                    android:textStyle="bold" />
-                <!-- 작성자를 누르면 공개 프로필로 이동 -->
-                <Button
-                    android:id="@+id/btnPostAuthor"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:enabled="false"
-                    android:text="작성자 정보 불러오는 중" />
-
+                android:padding="@dimen/detail_margin">
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical">
-
-                    <TextView
-                        android:id="@+id/textDetailLikes"
-                        android:minWidth="48dp"
-                        android:minHeight="48dp"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:background="?attr/selectableItemBackgroundBorderless"
-                        android:layout_width="wrap_content"
+                    android:orientation="vertical"
+                    android:id="@+id/postBodyCard"
+                    android:background="@drawable/detail_card">
+                    <androidx.constraintlayout.widget.ConstraintLayout
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:drawableStart="@drawable/ic_post_heart"
-                        android:drawablePadding="6dp"
-                        android:gravity="center_vertical"
-                        android:textSize="14sp" />
-
-                    <TextView
-                        android:id="@+id/textDetailComments"
-                        android:minWidth="48dp"
-                        android:minHeight="48dp"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:layout_width="wrap_content"
+                        android:layout_marginHorizontal="@dimen/detail_margin"
+                        android:layout_marginTop="@dimen/detail_margin">
+                        <androidx.media3.ui.PlayerView
+                            android:id="@+id/postVideoPlayer"
+                            android:layout_width="0dp"
+                            android:layout_height="0dp"
+                            android:background="@drawable/detail_video"
+                            android:clipToOutline="true"
+                            android:contentDescription="@string/post_video_description"
+                            app:layout_constraintTop_toTopOf="parent"
+                            app:layout_constraintBottom_toBottomOf="parent"
+                            app:layout_constraintStart_toStartOf="parent"
+                            app:layout_constraintEnd_toEndOf="parent"
+                            app:layout_constraintDimensionRatio="16:9"
+                            app:resize_mode="fit"
+                            app:surface_type="texture_view"
+                            app:show_buffering="always"
+                            app:controller_layout_id="@layout/post_detail_player_controls"
+                            app:use_controller="true" />
+                    </androidx.constraintlayout.widget.ConstraintLayout>
+                    <LinearLayout
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="20dp"
-                        android:drawableStart="@drawable/ic_post_comment"
-                        android:drawableTint="#77717F"
-                        android:drawablePadding="6dp"
-                        android:gravity="center_vertical"
-                        android:textSize="14sp" />
-
+                        android:orientation="horizontal"
+                        android:layout_marginHorizontal="@dimen/detail_margin"
+                        android:layout_marginTop="@dimen/detail_margin"
+                        android:gravity="center_vertical">
+                        <TextView
+                            style="@style/DetailText"
+                            android:text="운동 시범 영상"
+                            android:layout_width="0dp"
+                            android:layout_weight="1"
+                            android:textSize="12sp"
+                            android:textColor="@color/detail_secondary" />
+                        <TextView
+                            style="@style/DetailText"
+                            android:id="@+id/textDetailViews"
+                            android:textSize="12sp"
+                            android:textColor="@color/detail_secondary"
+                            app:drawableStartCompat="@drawable/detail_ic_eye"
+                            app:drawableTint="@color/detail_secondary"
+                            android:drawablePadding="6dp" />
+                    </LinearLayout>
                     <TextView
-                        android:id="@+id/textDetailRating"
-                        android:layout_width="wrap_content"
+                        style="@style/DetailText"
+                        android:id="@+id/textVideoPlaybackStatus"
+                        android:text="@string/post_video_loading"
+                        android:layout_marginHorizontal="@dimen/detail_padding"
+                        android:textSize="12sp"
+                        android:visibility="gone" />
+                    <androidx.appcompat.widget.AppCompatButton
+                        android:id="@+id/btnRetryVideo"
+                        style="@style/DetailAction"
+                        android:text="@string/post_video_retry"
+                        android:layout_marginHorizontal="@dimen/detail_padding"
+                        android:visibility="gone" />
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="8dp"
+                        android:layout_marginHorizontal="@dimen/detail_padding"
+                        android:layout_marginVertical="@dimen/detail_related_gap"
+                        android:background="@drawable/detail_divider" />
+                    <LinearLayout
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="20dp"
-                        android:drawableStart="@drawable/ic_post_star"
-                        android:drawablePadding="6dp"
-                        android:gravity="center_vertical"
-                        android:textSize="14sp" />
+                        android:orientation="vertical"
+                        android:paddingHorizontal="@dimen/detail_padding"
+                        android:paddingTop="@dimen/detail_margin"
+                        android:paddingBottom="@dimen/detail_small_gap">
+                        <TextView
+                            style="@style/DetailText"
+                            android:id="@+id/textDetailTitle"
+                            android:textSize="24sp"
+                            android:fontFamily="@font/pretendard_bold"
+                            android:textColor="@color/detail_title" />
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:id="@+id/btnPostAuthor"
+                            android:gravity="center_vertical"
+                            android:layout_marginTop="@dimen/detail_margin"
+                            android:minHeight="48dp"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:background="?attr/selectableItemBackground">
+                            <ImageView
+                                android:id="@+id/imagePostAuthor"
+                                android:layout_width="38dp"
+                                android:layout_height="38dp"
+                                android:padding="9dp"
+                                android:background="@drawable/detail_avatar"
+                                android:src="@drawable/detail_ic_person"
+                                android:importantForAccessibility="no"
+                                android:clipToOutline="true" />
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical"
+                                android:layout_marginStart="@dimen/detail_margin"
+                                android:layout_weight="1">
+                                <TextView
+                                    style="@style/DetailStrong"
+                                    android:id="@+id/textDetailAuthor"
+                                    android:text="작성자 정보 불러오는 중" />
+                                <TextView
+                                    style="@style/DetailText"
+                                    android:id="@+id/textDetailDate"
+                                    android:textSize="12sp"
+                                    android:textColor="@color/detail_secondary"
+                                    android:layout_marginTop="@dimen/detail_small_gap" />
+                            </LinearLayout>
+                        </LinearLayout>
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:background="@color/detail_line"
+                            android:layout_marginVertical="@dimen/detail_padding" />
+                        <TextView
+                            style="@style/DetailStrong"
+                            android:text="운동 방법"
+                            android:textSize="16sp" />
+                        <TextView
+                            style="@style/DetailText"
+                            android:id="@+id/textDetailDescription"
+                            android:layout_width="match_parent"
+                            android:layout_marginTop="@dimen/detail_margin"
+                            android:lineSpacingExtra="5dp"
+                            android:textIsSelectable="true" />
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:id="@+id/detailPrecautionSection"
+                            android:layout_marginTop="@dimen/detail_padding"
+                            android:visibility="gone">
+                            <TextView
+                                style="@style/DetailStrong"
+                                android:text="주의사항"
+                                android:textSize="16sp" />
+                            <TextView
+                                style="@style/DetailText"
+                                android:id="@+id/textDetailPrecaution"
+                                android:layout_width="match_parent"
+                                android:layout_marginTop="@dimen/detail_margin"
+                                android:lineSpacingExtra="5dp"
+                                android:textIsSelectable="true" />
+                        </LinearLayout>
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:background="@color/detail_line"
+                            android:layout_marginVertical="@dimen/detail_padding" />
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:gravity="center_vertical"
+                            android:layout_marginBottom="@dimen/detail_padding">
+                            <ImageView
+                                android:layout_width="36dp"
+                                android:layout_height="36dp"
+                                android:padding="@dimen/detail_related_gap"
+                                android:background="@drawable/detail_icon"
+                                android:src="@drawable/ic_post_target"
+                                android:importantForAccessibility="no"
+                                app:tint="@color/detail_primary" />
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical"
+                                android:layout_marginStart="@dimen/detail_margin"
+                                android:layout_weight="1">
+                                <TextView
+                                    style="@style/DetailText"
+                                    android:text="타겟 부위"
+                                    android:textSize="12sp"
+                                    android:textColor="@color/detail_secondary" />
+                                <TextView
+                                    style="@style/DetailStrong"
+                                    android:id="@+id/textDetailPrimaryBodyPart"
+                                    android:layout_marginTop="@dimen/detail_small_gap" />
+                            </LinearLayout>
+                        </LinearLayout>
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:gravity="center_vertical"
+                            android:layout_marginBottom="@dimen/detail_padding">
+                            <ImageView
+                                android:layout_width="36dp"
+                                android:layout_height="36dp"
+                                android:padding="@dimen/detail_related_gap"
+                                android:background="@drawable/detail_icon"
+                                android:src="@drawable/ic_post_equipment"
+                                android:importantForAccessibility="no"
+                                app:tint="@color/detail_primary" />
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical"
+                                android:layout_marginStart="@dimen/detail_margin"
+                                android:layout_weight="1">
+                                <TextView
+                                    style="@style/DetailText"
+                                    android:text="필요 기구"
+                                    android:textSize="12sp"
+                                    android:textColor="@color/detail_secondary" />
+                                <TextView
+                                    style="@style/DetailStrong"
+                                    android:id="@+id/textDetailEquipment"
+                                    android:layout_marginTop="@dimen/detail_small_gap" />
+                            </LinearLayout>
+                        </LinearLayout>
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:background="@color/detail_line" />
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:gravity="center_vertical">
+                            <TextView
+                                style="@style/DetailText"
+                                android:id="@+id/textDetailLikes"
+                                android:text="좋아요 0"
+                                android:layout_width="0dp"
+                                android:layout_weight="1"
+                                android:layout_height="48dp"
+                                android:gravity="center_vertical"
+                                android:textColor="@color/detail_like_reaction"
+                                app:drawableStartCompat="@drawable/detail_heart"
+                                app:drawableTint="@color/detail_like_reaction"
+                                android:drawablePadding="8dp"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:background="?attr/selectableItemBackground" />
+                            <androidx.appcompat.widget.AppCompatButton
+                                android:id="@+id/btnBookmark"
+                                style="@style/DetailAction"
+                                android:text="저장"
+                                android:textColor="@color/detail_bookmark_reaction"
+                                app:drawableStartCompat="@drawable/detail_bookmark"
+                                app:drawableTint="@color/detail_bookmark_reaction"
+                                android:drawablePadding="8dp" />
+                        </LinearLayout>
+                    </LinearLayout>
                 </LinearLayout>
-
-                <!-- 운동 분류와 기구 -->
-                <Button
-                    android:id="@+id/btnBookmark"
-                    android:layout_width="match_parent"
-                    android:layout_height="48dp"
-                    android:enabled="false"
-                    android:text="북마크 담기" />
-                <TextView
-                    android:id="@+id/textDetailPrimaryBodyPart"
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="24dp"
-                    android:textSize="16sp" />
-
-                <TextView
-                    android:id="@+id/textDetailSecondaryBodyParts"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:textSize="16sp" />
-
-                <TextView
-                    android:id="@+id/textDetailEquipment"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:textSize="16sp" />
-
-                <!-- 운동 방법 -->
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="28dp"
-                    android:text="운동 설명"
-                    android:textSize="18sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/textDetailDescription"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:textIsSelectable="true"
-                    android:textSize="16sp" />
-
-                <!-- 주의사항 -->
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="28dp"
-                    android:text="주의사항"
-                    android:textSize="18sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/textDetailPrecaution"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:textIsSelectable="true"
-                    android:textSize="16sp" />
-
-                <!-- 후기와 자유 댓글은 각각 독립된 목록입니다. -->
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:orientation="horizontal" android:layout_marginTop="28dp">
-                    <Button android:id="@+id/btnReviewsTab" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="운동 후기" />
-                    <Button android:id="@+id/btnCommentsTab" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="질문·댓글" />
+                    android:orientation="vertical"
+                    android:id="@+id/postDiscussionCard"
+                    android:layout_marginTop="@dimen/detail_margin"
+                    android:background="@drawable/detail_card"
+                    android:clipToOutline="true">
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+                        <androidx.appcompat.widget.AppCompatButton
+                            android:id="@+id/btnCommentsTab"
+                            style="@style/DetailTab"
+                            android:text="댓글 0" />
+                        <androidx.appcompat.widget.AppCompatButton
+                            android:id="@+id/btnReviewsTab"
+                            style="@style/DetailTab"
+                            android:text="후기 0" />
+                    </LinearLayout>
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:id="@+id/reviewSummary"
+                        android:visibility="gone">
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:padding="@dimen/detail_padding"
+                            android:gravity="center_vertical">
+                            <TextView
+                                style="@style/DetailText"
+                                android:id="@+id/textDetailRating"
+                                android:text="0.0"
+                                android:textSize="26sp"
+                                android:fontFamily="@font/pretendard_bold"
+                                android:textColor="@color/detail_title" />
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_weight="1"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical"
+                                android:layout_marginStart="10dp">
+                                <com.gymrats.ui.community.PostStarsView
+                                    android:id="@+id/detailAverageStars"
+                                    android:layout_width="80dp"
+                                    android:layout_height="16dp" />
+                                <TextView
+                                    style="@style/DetailText"
+                                    android:id="@+id/textDetailReviewCount"
+                                    android:textSize="12sp"
+                                    android:textColor="@color/detail_secondary"
+                                    android:layout_marginTop="@dimen/detail_small_gap" />
+                            </LinearLayout>
+                            <androidx.appcompat.widget.AppCompatButton
+                                android:id="@+id/btnWriteReview"
+                                style="@style/DetailAction"
+                                android:text="후기 남기기"
+                                android:layout_height="40dp"
+                                android:paddingLeft="@dimen/detail_margin"
+                                android:paddingRight="@dimen/detail_margin"
+                                android:background="@drawable/detail_review"
+                                app:drawableStartCompat="@drawable/detail_ic_write"
+                                app:drawableTint="@color/detail_primary"
+                                android:drawablePadding="4dp" />
+                        </LinearLayout>
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:background="@color/detail_line" />
+                    </LinearLayout>
+                    <TextView
+                        style="@style/DetailText"
+                        android:id="@+id/textDiscussionError"
+                        android:textColor="#B3261E"
+                        android:padding="@dimen/detail_padding"
+                        android:visibility="gone"
+                        android:accessibilityLiveRegion="polite" />
+                    <androidx.appcompat.widget.AppCompatButton
+                        android:id="@+id/btnDiscussionRetry"
+                        style="@style/DetailAction"
+                        android:text="다시 불러오기"
+                        android:visibility="gone" />
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:id="@+id/discussionList"
+                        android:paddingHorizontal="@dimen/detail_padding" />
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:id="@+id/commentComposerSection">
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:background="@color/detail_line" />
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:id="@+id/commentComposer"
+                            android:padding="@dimen/detail_margin" />
+                    </LinearLayout>
                 </LinearLayout>
-                <TextView android:id="@+id/textDiscussionError" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#B3261E" android:accessibilityLiveRegion="polite" />
-                <Button android:id="@+id/btnDiscussionRetry" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="다시 불러오기" android:visibility="gone" />
-                <Button android:id="@+id/btnWriteReview" android:layout_width="match_parent" android:layout_height="56dp" android:text="후기 작성하기" />
-                <LinearLayout android:id="@+id/commentComposer" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone" />
-                <LinearLayout android:id="@+id/discussionList" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="16dp" />
-
             </LinearLayout>
-
         </ScrollView>
-
-        <!-- 로딩과 조회 실패 안내 -->
         <ProgressBar
             android:id="@+id/progressPostDetail"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center" />
-
         <TextView
+            style="@style/DetailText"
             android:id="@+id/textDetailMessage"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
             android:layout_gravity="center"
             android:gravity="center"
             android:padding="24dp"
-            android:textSize="16sp"
             android:visibility="gone" />
-
     </FrameLayout>
-
 </LinearLayout>

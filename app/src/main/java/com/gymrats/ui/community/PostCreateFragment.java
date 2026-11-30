@@ -13,7 +13,6 @@ import com.bumptech.glide.Glide;
 import android.view.View;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
-import android.widget.Button;
 import android.widget.Spinner;
 
 import androidx.annotation.NonNull;
@@ -53,31 +52,46 @@ public class PostCreateFragment extends Fragment {
             });
 
     // 표시 이름과 DB에 저장할 ID는 같은 순서로 관리
-    private static final String[] BODY_NAMES = {
-            "가슴", "등", "하체", "어깨", "팔", "복근"
-    };
-
-    private static final String[] BODY_IDS = {
-            "chest", "back", "legs", "shoulders", "arms", "abs"
-    };
-
-    private static final String[] EQUIPMENT_NAMES = {
-            "바벨", "덤벨", "케이블", "머신", "맨몸", "밴드", "케틀벨"
-    };
-
-    private static final String[] EQUIPMENT_IDS = {
-            "barbell", "dumbbell", "cable", "machine",
-            "bodyweight", "band", "kettlebell"
-    };
+    private static final String[] BODY_NAMES = ExerciseFilters.BODY_NAMES;
+    private static final String[] BODY_IDS = ExerciseFilters.BODY_IDS;
+    private static final String[] EQUIPMENT_NAMES = ExerciseFilters.EQUIPMENT_NAMES;
+    private static final String[] EQUIPMENT_IDS = ExerciseFilters.EQUIPMENT_IDS;
 
     // 선택한 항목의 상태
-    private final boolean[] secondarySelected =
-            new boolean[BODY_NAMES.length];
-
     private final boolean[] equipmentSelected =
             new boolean[EQUIPMENT_NAMES.length];
 
-    private int primaryPosition = 0;
+    private final boolean[] bodySelected = new boolean[BODY_NAMES.length];
+    private final java.util.Set<String> detailSelected = new java.util.LinkedHashSet<>();
+    private PostCreateChoice bodyChoice, equipmentChoice;
+
+    private void setupDetailChoices(View root) {
+        android.widget.LinearLayout container = root.findViewById(R.id.createDetailChoices);
+        container.removeAllViews();
+        for (int group = 0; group < ExerciseFilters.BODY_NAMES.length; group++) {
+            TextView heading = new TextView(requireContext());
+            heading.setText(ExerciseFilters.BODY_NAMES[group]);
+            heading.setTextColor(0xff9298A3);
+            heading.setTextSize(12);
+            heading.setTypeface(androidx.core.content.res.ResourcesCompat.getFont(
+                    requireContext(), R.font.pretendard_semibold));
+            android.widget.LinearLayout.LayoutParams headingParams = new android.widget.LinearLayout.LayoutParams(-1, -2);
+            headingParams.topMargin = (int) (12 * getResources().getDisplayMetrics().density);
+            container.addView(heading, headingParams);
+            for (int index = 0; index < ExerciseFilters.DETAIL_IDS[group].length; index++) {
+                String id = ExerciseFilters.DETAIL_IDS[group][index];
+                android.widget.CheckBox choice = new android.widget.CheckBox(requireContext());
+                choice.setText(ExerciseFilters.DETAIL_NAMES[group][index]);
+                choice.setTextColor(0xff4B5360);
+                choice.setButtonTintList(android.content.res.ColorStateList.valueOf(0xff4169E1));
+                choice.setChecked(detailSelected.contains(id));
+                choice.setOnCheckedChangeListener((button, checked) -> {
+                    if (checked) detailSelected.add(id); else detailSelected.remove(id);
+                });
+                container.addView(choice);
+            }
+        }
+    }
 
     public PostCreateFragment() {
         super(R.layout.fragment_post_create);
@@ -95,9 +109,10 @@ public class PostCreateFragment extends Fragment {
 
         // 화면 회전 등으로 Fragment가 다시 만들어지면 선택값 복원
         if (savedInstanceState != null) {
-            primaryPosition = savedInstanceState.getInt("primaryPosition", 0);
-            restoreSelection(savedInstanceState, "secondary", secondarySelected);
+            restoreSelection(savedInstanceState, "body", bodySelected);
             restoreSelection(savedInstanceState, "equipment", equipmentSelected);
+            ArrayList<String> details = savedInstanceState.getStringArrayList("detailBodyPartIds");
+            if (details != null) detailSelected.addAll(details);
         }
     }
 
@@ -107,12 +122,54 @@ public class PostCreateFragment extends Fragment {
             @Nullable Bundle savedInstanceState
     ) {
         super.onViewCreated(view, savedInstanceState);
-        android.widget.CheckBox joinCup = view.findViewById(R.id.checkJoinWorldCup);
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(view, (v, insets) -> {
+            androidx.core.graphics.Insets bars = insets.getInsets(
+                    androidx.core.view.WindowInsetsCompat.Type.systemBars()
+                    | androidx.core.view.WindowInsetsCompat.Type.ime());
+            v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            return insets;
+        });
+        androidx.core.view.ViewCompat.requestApplyInsets(view);
+        EditText description = view.findViewById(R.id.editPostDescription);
+        TextView counter = view.findViewById(R.id.textDescriptionCount);
+        description.addTextChangedListener(new android.text.TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                counter.setText(s.length() + " / 3000");
+                updateSubmit(view);
+            }
+            public void afterTextChanged(android.text.Editable s) { }
+        });
         selectedCupId = savedInstanceState != null ? savedInstanceState.getString("selectedCupId")
                 : getArguments() == null ? null : getArguments().getString("worldCupId");
         loadRecruitingCups(view, savedInstanceState);
-        view.findViewById(R.id.btnSelectVideo).setOnClickListener(v ->
-                videoPicker.launch(new String[]{"video/*"}));
+        view.findViewById(R.id.btnSelectVideo).setOnClickListener(v -> videoPicker.launch(new String[]{"video/*"}));
+        view.findViewById(R.id.btnRemoveVideo).setOnClickListener(v -> {
+            uploadModel.clearVideo();
+        });
+        view.findViewById(R.id.thumbnailPicker).setOnClickListener(v -> {
+            if (uploadModel.videoUri == null) return;
+            View timelineView = view.findViewById(R.id.thumbnailTimeline);
+            timelineView.setVisibility(timelineView.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE);
+        });
+        view.findViewById(R.id.btnMoreOptions).setOnClickListener(v -> {
+            View options = view.findViewById(R.id.moreOptions);
+            options.setVisibility(options.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE);
+        });
+        bodyChoice = new PostCreateChoice(view,R.id.containerBodyChoice,R.id.headerBodyChoice,
+                R.id.listBodyChoice,R.id.imageBodyChevron,R.id.textBodyChoice,R.id.textBodyCount,
+                "타겟 부위 선택하기",BODY_NAMES,bodySelected,()->updateSubmit(view));
+        equipmentChoice = new PostCreateChoice(view,R.id.containerEquipmentChoice,R.id.headerEquipmentChoice,
+                R.id.listEquipmentChoice,R.id.imageEquipmentChevron,R.id.textEquipmentChoice,R.id.textEquipmentCount,
+                "필요 기구 선택하기",EQUIPMENT_NAMES,equipmentSelected,()->updateSubmit(view));
+        bodyChoice.other(equipmentChoice);equipmentChoice.other(bodyChoice);
+        setupDetailChoices(view);
+        EditText title = view.findViewById(R.id.editPostTitle);
+        title.addTextChangedListener(new android.text.TextWatcher() {
+            public void beforeTextChanged(CharSequence s,int start,int count,int after) { }
+            public void onTextChanged(CharSequence s,int start,int before,int count) { updateSubmit(view); }
+            public void afterTextChanged(android.text.Editable s) { }
+        });
         SeekBar timeline = view.findViewById(R.id.seekThumbnailTime);
         timeline.setMax(ThumbnailTimeline.MAX_PROGRESS);
         timeline.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
@@ -134,13 +191,27 @@ public class PostCreateFragment extends Fragment {
         });
         uploadModel.status.observe(getViewLifecycleOwner(), status -> {
             ((TextView) view.findViewById(R.id.textVideoStatus)).setText(status);
-            view.findViewById(R.id.btnSelectVideo).setEnabled(!uploadModel.busy);
-            Button submit = view.findViewById(R.id.btnSubmitPost);
-            submit.setEnabled(!uploadModel.busy && !uploadModel.extracting
-                    && uploadModel.thumbnail != null);
-            submit.setText(uploadModel.busy || uploadModel.extracting ? "처리 중…" : "등록");
-            view.findViewById(R.id.thumbnailTimeline).setVisibility(
-                    uploadModel.videoUri == null ? View.GONE : View.VISIBLE);
+            boolean selected = uploadModel.videoUri != null;
+            view.findViewById(R.id.btnSelectVideo).setVisibility(selected ? View.GONE : View.VISIBLE);
+            view.findViewById(R.id.videoSelectedArea).setVisibility(selected ? View.VISIBLE : View.GONE);
+            view.findViewById(R.id.videoFileRow).setVisibility(selected ? View.VISIBLE : View.GONE);
+            ((TextView)view.findViewById(R.id.textVideoCount)).setText(selected ? "1 / 1" : "0 / 1");
+            view.findViewById(R.id.thumbnailPicker).setEnabled(selected);
+            view.findViewById(R.id.thumbnailPicker).setBackgroundResource(selected ? R.drawable.create_thumb_enabled : R.drawable.create_thumb_disabled);
+            ((TextView)view.findViewById(R.id.textThumbnailAction)).setText(selected ? "썸네일 변경하기" : "썸네일 선택하기");
+            ((TextView)view.findViewById(R.id.textThumbnailAction)).setTextColor(requireContext().getColor(selected ? R.color.detail_primary : R.color.detail_secondary));
+            ((TextView)view.findViewById(R.id.textThumbnailHint)).setText(selected
+                    ? "선택된 구간 " + ThumbnailTimeline.formatTime(uploadModel.selectedTimeMs)
+                    : "영상 첨부 후 선택할 수 있어요.");
+            ((ImageView)view.findViewById(R.id.imageThumbnailChevron)).setImageTintList(
+                    android.content.res.ColorStateList.valueOf(requireContext().getColor(
+                            selected ? R.color.detail_primary : R.color.create_disabled_icon)));
+            if (!selected) view.findViewById(R.id.thumbnailTimeline).setVisibility(View.GONE);
+            if (selected) {
+                Uri uri = uploadModel.videoUri;
+                ((TextView)view.findViewById(R.id.textVideoFileName)).setText(videoName(uri));
+            }
+            updateSubmit(view);
             timeline.setEnabled(!uploadModel.busy);
             if (!timeline.isPressed()) timeline.setProgress(ThumbnailTimeline.progressAt(
                     uploadModel.selectedTimeMs, uploadModel.durationMs));
@@ -150,6 +221,11 @@ public class PostCreateFragment extends Fragment {
                     ThumbnailTimeline.formatTime(uploadModel.durationMs)));
             ImageView preview = view.findViewById(R.id.imageVideoPreview);
             preview.setVisibility(uploadModel.thumbnail == null ? View.GONE : View.VISIBLE);
+            ImageView large = view.findViewById(R.id.imageVideoLarge);
+            if (uploadModel.thumbnail != null && large.getTag() != uploadModel.thumbnail) {
+                large.setTag(uploadModel.thumbnail);
+                Glide.with(this).load(uploadModel.thumbnail).into(large);
+            }
             preview.setAlpha(uploadModel.extracting ? 0.45f : 1f);
             if (uploadModel.thumbnail != null && preview.getTag() != uploadModel.thumbnail) {
                 preview.setTag(uploadModel.thumbnail);
@@ -168,154 +244,46 @@ public class PostCreateFragment extends Fragment {
                 NavHostFragment.findNavController(this).popBackStack()
         );
 
-        Spinner primarySpinner =
-                view.findViewById(R.id.spinnerPrimaryBodyPart);
-        Button secondaryButton =
-                view.findViewById(R.id.btnSecondaryBodyParts);
-        Button equipmentButton =
-                view.findViewById(R.id.btnEquipment);
-
-        // 주 운동 부위 선택 목록 구성
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(
-                requireContext(),
-                android.R.layout.simple_spinner_item,
-                BODY_NAMES
-        );
-        adapter.setDropDownViewResource(
-                android.R.layout.simple_spinner_dropdown_item
-        );
-
-        primarySpinner.setAdapter(adapter);
-        primarySpinner.setSelection(primaryPosition);
-
-        updateSelectionText(
-                secondaryButton, BODY_NAMES, secondarySelected,
-                "보조 운동 부위 선택"
-        );
-        updateSelectionText(
-                equipmentButton, EQUIPMENT_NAMES, equipmentSelected,
-                "기구 선택"
-        );
-
-        // 주 운동 부위와 보조 운동 부위가 중복되지 않도록 처리
-        primarySpinner.setOnItemSelectedListener(
-                new AdapterView.OnItemSelectedListener() {
-                    @Override
-                    public void onItemSelected(
-                            AdapterView<?> parent,
-                            View selectedView,
-                            int position,
-                            long id
-                    ) {
-                        primaryPosition = position;
-                        secondarySelected[position] = false;
-
-                        updateSelectionText(
-                                secondaryButton, BODY_NAMES,
-                                secondarySelected, "보조 운동 부위 선택"
-                        );
-                    }
-
-                    @Override
-                    public void onNothingSelected(AdapterView<?> parent) {
-                    }
-                }
-        );
-
-        // 여러 부위와 기구를 선택하는 대화상자
-        secondaryButton.setOnClickListener(v ->
-                showSelectionDialog(
-                        "보조 운동 부위",
-                        BODY_NAMES,
-                        secondarySelected,
-                        secondaryButton,
-                        "보조 운동 부위 선택",
-                        primaryPosition
-                )
-        );
-
-        equipmentButton.setOnClickListener(v ->
-                showSelectionDialog(
-                        "필요 기구",
-                        EQUIPMENT_NAMES,
-                        equipmentSelected,
-                        equipmentButton,
-                        "기구 선택",
-                        -1
-                )
-        );
         // 입력 검증 후 Firestore에 게시글 저장
-        Button submitButton = view.findViewById(R.id.btnSubmitPost);
-        submitButton.setEnabled(!uploadModel.busy && !uploadModel.extracting
-                && uploadModel.thumbnail != null);
+        TextView submitButton = view.findViewById(R.id.btnSubmitPost);
+        updateSubmit(view);
         submitButton.setOnClickListener(v -> submitPost(view));
     }
 
-    private void showSelectionDialog(
-            String title,
-            String[] names,
-            boolean[] selected,
-            Button button,
-            String emptyText,
-            int excludedIndex
-    ) {
-        // 취소하면 기존 선택값이 유지되도록 임시 배열 사용
-        boolean[] pending = selected.clone();
-
-        AlertDialog dialog = new AlertDialog.Builder(requireContext())
-                .setTitle(title)
-                .setMultiChoiceItems(names, pending, (d, index, checked) -> {
-                    if (index == excludedIndex) {
-                        pending[index] = false;
-                        ((AlertDialog) d).getListView()
-                                .setItemChecked(index, false);
-                        return;
-                    }
-
-                    pending[index] = checked;
-                })
-                .setPositiveButton("확인", (d, which) -> {
-                    System.arraycopy(
-                            pending, 0, selected, 0, selected.length
-                    );
-                    updateSelectionText(
-                            button, names, selected, emptyText
-                    );
-                })
-                .setNegativeButton("취소", null)
-                .create();
-
-        dialog.show();
+    private String videoName(Uri uri) {
+        try (android.database.Cursor cursor = requireContext().getContentResolver().query(
+                uri, new String[]{android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (cursor != null && cursor.moveToFirst()) return cursor.getString(0);
+        } catch (Exception ignored) { }
+        String last = uri.getLastPathSegment();
+        return last == null ? "선택한 영상" : last;
     }
-
-    private void updateSelectionText(
-            Button button,
-            String[] names,
-            boolean[] selected,
-            String emptyText
-    ) {
-        ArrayList<String> labels = new ArrayList<>();
-
-        for (int i = 0; i < selected.length; i++) {
-            if (selected[i]) {
-                labels.add(names[i]);
-            }
-        }
-
-        button.setText(
-                labels.isEmpty()
-                        ? emptyText
-                        : android.text.TextUtils.join(", ", labels)
-        );
+    private void updateSubmit(View view) {
+        TextView submit=view.findViewById(R.id.btnSubmitPost);
+        EditText title=view.findViewById(R.id.editPostTitle);
+        EditText description=view.findViewById(R.id.editPostDescription);
+        boolean body=false,equipment=false;
+        for(boolean item:bodySelected) body |= item;
+        for(boolean item:equipmentSelected) equipment |= item;
+        submit.setEnabled(!uploadModel.busy && !uploadModel.extracting && !checkingApplication
+                && uploadModel.videoUri != null && uploadModel.thumbnail != null
+                && !title.getText().toString().trim().isEmpty()
+                && !description.getText().toString().trim().isEmpty() && body && equipment);
+        submit.setText(uploadModel.busy || uploadModel.extracting ? "처리 중…" : "등록");
     }
-
     // 다음 단계의 Firestore 저장 코드에서 사용할 선택값
     private String getPrimaryBodyPartId() {
-        return BODY_IDS[primaryPosition];
+        for (int i=0;i<bodySelected.length;i++) if(bodySelected[i]) return BODY_IDS[i];
+        return null;
     }
 
     private ArrayList<String> getSecondaryBodyPartIds() {
-        return collectSelectedIds(BODY_IDS, secondarySelected);
+        ArrayList<String> result=new ArrayList<>();
+        boolean first=true;
+        for(int i=0;i<bodySelected.length;i++) if(bodySelected[i]) {
+            if(first) first=false; else result.add(BODY_IDS[i]);
+        }
+        return result;
     }
 
     private ArrayList<String> getEquipmentIds() {
@@ -342,10 +310,10 @@ public class PostCreateFragment extends Fragment {
     public void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
 
-        outState.putInt("primaryPosition", primaryPosition);
         outState.putString("selectedCupId", selectedCupId);
-        outState.putBooleanArray("secondary", secondarySelected);
+        outState.putBooleanArray("body", bodySelected);
         outState.putBooleanArray("equipment", equipmentSelected);
+        outState.putStringArrayList("detailBodyPartIds", new ArrayList<>(detailSelected));
         if (uploadModel.videoUri != null) outState.putString("videoUri", uploadModel.videoUri.toString());
         outState.putLong("thumbnailTimeMs", uploadModel.selectedTimeMs);
     }
@@ -393,6 +361,9 @@ public class PostCreateFragment extends Fragment {
         }
 
         ArrayList<String> equipmentIds = getEquipmentIds();
+        if (getPrimaryBodyPartId() == null) {
+            Toast.makeText(requireContext(), "타겟 부위를 선택해주세요.", Toast.LENGTH_SHORT).show(); return;
+        }
 
         if (equipmentIds.isEmpty()) {
             Toast.makeText(
@@ -425,6 +396,7 @@ public class PostCreateFragment extends Fragment {
         post.put("primaryBodyPartId", getPrimaryBodyPartId());
         post.put("secondaryBodyPartId", getSecondaryBodyPartIds());
         post.put("equipmentIds", equipmentIds);
+        post.put("detailBodyPartIds", new ArrayList<>(detailSelected));
         boolean apply = ((android.widget.CheckBox) view.findViewById(R.id.checkJoinWorldCup)).isChecked();
         post.put("status", "published");
         post.put("likeCount", 0L);

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="@drawable/search_filter_bg"
+    android:padding="18dp">
+    <TextView android:id="@+id/reportReason" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:textSize="18sp" android:textColor="#20242C"
+        android:fontFamily="@font/pretendard_semibold" />
+    <TextView android:id="@+id/reportDate" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:layout_marginTop="8dp"
+        android:textSize="12sp" android:textColor="#9298A3" />
+    <TextView android:id="@+id/reportDetail" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:layout_marginTop="20dp"
+        android:textSize="14sp" android:textColor="#4B5360" />
+</LinearLayout>

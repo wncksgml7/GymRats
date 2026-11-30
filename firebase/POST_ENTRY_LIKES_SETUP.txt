@@ -1,0 +1,14 @@
+댓글·후기·대댓글 따봉 규칙
+
+Firebase Console → Firestore Database → 규칙에서 기존 규칙을 유지하고,
+post-entry-likes.rules의 match 블록을 match /databases/{database}/documents 내부에 추가한 뒤 게시하세요.
+기존 규칙 전체를 이 파일로 덮어쓰지 마세요.
+
+사용자별 선택 상태: posts/{postId}/{comments|reviews}/{entryId}/likes/{uid}
+대댓글 선택 상태: 위 경로의 replies/{replyId}/likes/{uid}
+같은 트랜잭션에서 원문 likeCount를 1 증가 또는 감소시킵니다.
+
+앱 변경만으로 서버 규칙은 배포되지 않습니다. 규칙이 없는 서버에서는 좋아요 상태 조회나 저장이 권한 오류로 거부됩니다.
+
+로컬 규칙 검증: Firestore 에뮬레이터를 127.0.0.1:8188에서 실행한 뒤
+node firebase/test-post-entry-likes-rules.cjs

@@ -82,7 +82,14 @@ public class MainActivity extends AppCompatActivity {
                 (controller, destination, arguments) -> {
 
                     int currentId = destination.getId();
-                    setWorldCupFullscreen(currentId == R.id.worldCupMatchFragment || currentId == R.id.worldCupResultFragment);
+                    boolean cupFullscreen = currentId == R.id.worldCupMatchFragment
+                            || currentId == R.id.worldCupResultFragment;
+                    setWorldCupFullscreen(cupFullscreen);
+                    // These screens supply their own centered, fixed headers.
+                    findViewById(R.id.appTitle).setVisibility(
+                            cupFullscreen || currentId == R.id.postDetailFragment
+                                    || currentId == R.id.postCreateFragment
+                                    || currentId == R.id.postReportManagementFragment ? View.GONE : View.VISIBLE);
 
                     boolean isCommunityScreen =
                             currentId == R.id.communityFragment ||
@@ -104,6 +111,7 @@ public class MainActivity extends AppCompatActivity {
                             currentId == R.id.postCreateFragment ||
                                     currentId == R.id.reviewCreateFragment ||
                                     currentId == R.id.postDetailFragment ||
+                                    currentId == R.id.postReportManagementFragment ||
                                     currentId == R.id.authorProfileFragment ||
                                     currentId == R.id.notificationFragment ||
                                     currentId == R.id.worldCupMatchFragment ||
@@ -132,7 +140,6 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void setWorldCupFullscreen(boolean fullscreen) {
-        findViewById(R.id.appTitle).setVisibility(fullscreen ? View.GONE : View.VISIBLE);
         androidx.core.view.WindowInsetsControllerCompat bars =
                 androidx.core.view.WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
         if (fullscreen && !worldCupFullscreen) {

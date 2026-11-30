@@ -71,6 +71,12 @@
             <deepLink app:uri="gymrats://post/{postId}" />
         </fragment>
 
+        <fragment android:id="@+id/postReportManagementFragment"
+            android:name="com.gymrats.ui.community.PostReportManagementFragment"
+            android:label="신고 관리">
+            <argument android:name="postId" app:argType="string" />
+        </fragment>
+
         <!-- 운동 후기 작성 -->
         <fragment
             android:id="@+id/reviewCreateFragment"
