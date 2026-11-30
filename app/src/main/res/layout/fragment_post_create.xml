@@ -1,191 +1,111 @@
-<?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:fillViewport="true">
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="20dp">
-
-        <!-- 뒤로가기 버튼과 화면 제목 -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <ImageButton
-                android:id="@+id/btnBack"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="뒤로가기"
-                android:src="@drawable/ic_arrow_back" />
-
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:layout_marginStart="8dp"
-                android:text="운동법 등록"
-                android:textSize="24sp"
-                android:textStyle="bold" />
-
+<?xml version='1.0' encoding='utf-8'?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:theme="@style/PostDetailTheme" android:background="@color/detail_background">
+    <FrameLayout android:layout_width="match_parent" android:layout_height="56dp" android:background="@color/detail_card">
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="게시글 등록" android:textSize="18sp" android:textColor="@color/detail_title" android:fontFamily="@font/pretendard_semibold" android:includeFontPadding="false" android:layout_gravity="center" android:gravity="center" />
+        <ImageButton android:id="@+id/btnBack" android:layout_width="48dp" android:layout_height="48dp" android:layout_gravity="start|center_vertical" android:background="?attr/selectableItemBackgroundBorderless" android:src="@drawable/detail_ic_back" android:contentDescription="뒤로 가기" />
+        <TextView android:id="@+id/btnSubmitPost" android:layout_width="56dp" android:layout_height="48dp" android:layout_gravity="end|center_vertical" android:gravity="center" android:clickable="true" android:focusable="true" android:background="?attr/selectableItemBackgroundBorderless" android:text="등록" android:textSize="16sp" android:fontFamily="@font/pretendard_semibold" android:textColor="@color/detail_action" />
+    </FrameLayout>
+    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/detail_line" />
+    <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:fillViewport="true" android:clipToPadding="false">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="12dp">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:background="@drawable/detail_card" android:padding="16dp" android:layout_marginBottom="12dp">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginBottom="8dp">
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="영상 첨부" android:textSize="16sp" android:textColor="@color/detail_title" android:fontFamily="@font/pretendard_semibold" android:includeFontPadding="false" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="*" android:textSize="14sp" android:textColor="@color/create_orange" android:fontFamily="@font/pretendard_semibold" android:includeFontPadding="false" android:layout_marginStart="4dp" />
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:text="0 / 1" android:textSize="12sp" android:textColor="@color/detail_secondary" android:fontFamily="@font/pretendard_regular" android:includeFontPadding="false" android:layout_weight="1" android:gravity="end" android:id="@+id/textVideoCount" />
+                </LinearLayout>
+                <LinearLayout android:layout_width="match_parent" android:layout_height="154dp" android:orientation="vertical" android:background="@drawable/create_upload" android:gravity="center" android:clickable="true" android:focusable="true" android:id="@+id/btnSelectVideo">
+                    <ImageView android:layout_width="36dp" android:layout_height="36dp" android:src="@drawable/ic_post_video" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="영상 추가하기" android:textSize="14sp" android:textColor="@color/detail_primary" android:fontFamily="@font/pretendard_semibold" android:includeFontPadding="false" android:layout_marginTop="12dp" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="운동 방법을 영상으로 공유해주세요." android:textSize="12sp" android:textColor="@color/detail_secondary" android:fontFamily="@font/pretendard_regular" android:includeFontPadding="false" android:layout_marginTop="6dp" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="동영상 1개 첨부 가능" android:textSize="11sp" android:textColor="@color/detail_time" android:fontFamily="@font/pretendard_regular" android:includeFontPadding="false" android:layout_marginTop="6dp" />
+                </LinearLayout>
+                <androidx.constraintlayout.widget.ConstraintLayout android:id="@+id/videoSelectedArea" android:layout_width="match_parent" android:layout_height="wrap_content" android:visibility="gone" android:background="@drawable/detail_video" android:clipToOutline="true">
+                    <ImageView android:id="@+id/imageVideoLarge" android:layout_width="0dp" android:layout_height="0dp" android:scaleType="fitCenter" android:background="@drawable/detail_video" android:contentDescription="선택한 영상 미리보기" app:layout_constraintTop_toTopOf="parent" app:layout_constraintBottom_toBottomOf="parent" app:layout_constraintStart_toStartOf="parent" app:layout_constraintEnd_toEndOf="parent" app:layout_constraintDimensionRatio="16:9" />
+                    <ImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/detail_ic_play" app:layout_constraintTop_toTopOf="parent" app:layout_constraintBottom_toBottomOf="parent" app:layout_constraintStart_toStartOf="parent" app:layout_constraintEnd_toEndOf="parent" />
+                </androidx.constraintlayout.widget.ConstraintLayout>
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:visibility="gone" android:gravity="center_vertical" android:id="@+id/videoFileRow">
+                    <ImageView android:layout_width="18dp" android:layout_height="18dp" android:src="@drawable/create_ic_video_file" />
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:text="" android:textSize="14sp" android:textColor="@color/detail_body" android:fontFamily="@font/pretendard_regular" android:includeFontPadding="false" android:layout_weight="1" android:layout_marginStart="8dp" android:singleLine="true" android:ellipsize="end" android:id="@+id/textVideoFileName" />
+                    <ImageButton android:id="@+id/btnRemoveVideo" android:layout_width="40dp" android:layout_height="40dp" android:background="?attr/selectableItemBackgroundBorderless" android:src="@drawable/create_ic_close" android:padding="10dp" android:contentDescription="영상 삭제" />
+                </LinearLayout>
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="16dp">
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginBottom="8dp">
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="썸네일 설정" android:textSize="16sp" android:textColor="@color/detail_title" android:fontFamily="@font/pretendard_semibold" android:includeFontPadding="false" />
+                    </LinearLayout>
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:minHeight="74dp" android:padding="12dp" android:background="@drawable/create_thumb_disabled" android:gravity="center_vertical" android:id="@+id/thumbnailPicker">
+                        <FrameLayout android:layout_width="70dp" android:layout_height="50dp" android:background="@drawable/create_thumb_image">
+                            <ImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/create_ic_image" android:layout_gravity="center" />
+                            <ImageView android:id="@+id/imageVideoPreview" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="centerCrop" android:clipToOutline="true" android:visibility="gone" android:contentDescription="선택한 썸네일" />
+                        </FrameLayout>
+                        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:orientation="vertical" android:layout_weight="1" android:layout_marginStart="12dp">
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="썸네일 선택하기" android:textSize="14sp" android:textColor="@color/detail_secondary" android:fontFamily="@font/pretendard_regular" android:includeFontPadding="false" android:id="@+id/textThumbnailAction" />
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="영상 첨부 후 선택할 수 있어요." android:textSize="11sp" android:textColor="@color/detail_time" android:fontFamily="@font/pretendard_regular" android:includeFontPadding="false" android:layout_marginTop="4dp" android:id="@+id/textThumbnailHint" />
+                        </LinearLayout>
+                        <ImageView android:layout_width="18dp" android:layout_height="18dp" android:src="@drawable/create_ic_chevron_right" android:id="@+id/imageThumbnailChevron" />
+                    </LinearLayout>
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone" android:paddingTop="8dp" android:id="@+id/thumbnailTimeline">
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/thumbnail_timeline_hint" android:textSize="12sp" android:textColor="@color/detail_body" android:fontFamily="@font/pretendard_regular" android:includeFontPadding="false" />
+                        <SeekBar android:id="@+id/seekThumbnailTime" android:layout_width="match_parent" android:layout_height="48dp" android:max="10000" android:contentDescription="@string/thumbnail_timeline_description" />
+                        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="" android:textSize="12sp" android:textColor="@color/detail_body" android:fontFamily="@font/pretendard_regular" android:includeFontPadding="false" android:gravity="end" android:id="@+id/textThumbnailTime" />
+                    </LinearLayout>
+                </LinearLayout>
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="" android:textSize="14sp" android:textColor="@color/detail_body" android:fontFamily="@font/pretendard_regular" android:includeFontPadding="false" android:visibility="gone" android:id="@+id/textVideoStatus" />
+            </LinearLayout>
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:background="@drawable/detail_card" android:padding="16dp" android:layout_marginBottom="12dp">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginBottom="8dp">
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="운동 이름" android:textSize="16sp" android:textColor="@color/detail_title" android:fontFamily="@font/pretendard_semibold" android:includeFontPadding="false" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="*" android:textSize="14sp" android:textColor="@color/create_orange" android:fontFamily="@font/pretendard_semibold" android:includeFontPadding="false" android:layout_marginStart="4dp" />
+                </LinearLayout>
+                <EditText android:id="@+id/editPostTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:padding="12dp" android:background="@drawable/create_field_selector" android:textSize="14sp" android:textColor="@color/detail_title" android:textColorHint="@color/detail_secondary" android:fontFamily="@font/pretendard_regular" android:hint="운동 이름을 입력해주세요." android:singleLine="true" android:maxLength="60" android:inputType="textCapSentences" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="20dp">
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginBottom="8dp">
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="운동 방법" android:textSize="16sp" android:textColor="@color/detail_title" android:fontFamily="@font/pretendard_semibold" android:includeFontPadding="false" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="*" android:textSize="14sp" android:textColor="@color/create_orange" android:fontFamily="@font/pretendard_semibold" android:includeFontPadding="false" android:layout_marginStart="4dp" />
+                    </LinearLayout>
+                    <EditText android:id="@+id/editPostDescription" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="140dp" android:padding="12dp" android:background="@drawable/create_field_selector" android:textSize="14sp" android:textColor="@color/detail_title" android:textColorHint="@color/detail_secondary" android:fontFamily="@font/pretendard_regular" android:hint="운동 방법, 올바른 자세 및 주의사항을 작성해주세요." android:gravity="top|start" android:inputType="textMultiLine|textCapSentences" android:maxLength="3000" />
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="0 / 3000" android:textSize="12sp" android:textColor="@color/detail_secondary" android:fontFamily="@font/pretendard_regular" android:includeFontPadding="false" android:layout_marginTop="4dp" android:gravity="end" android:id="@+id/textDescriptionCount" />
+                </LinearLayout>
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="20dp">
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginBottom="8dp">
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="타겟 부위" android:textSize="16sp" android:textColor="@color/detail_title" android:fontFamily="@font/pretendard_semibold" android:includeFontPadding="false" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="*" android:textSize="14sp" android:textColor="@color/create_orange" android:fontFamily="@font/pretendard_semibold" android:includeFontPadding="false" android:layout_marginStart="4dp" />
+                        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:text="0개 선택됨" android:textSize="12sp" android:textColor="@color/detail_secondary" android:fontFamily="@font/pretendard_regular" android:includeFontPadding="false" android:layout_weight="1" android:gravity="end" android:id="@+id/textBodyCount" />
+                    </LinearLayout>
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:background="@drawable/create_field" android:id="@+id/containerBodyChoice">
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:minHeight="48dp" android:paddingHorizontal="12dp" android:gravity="center_vertical" android:clickable="true" android:focusable="true" android:id="@+id/headerBodyChoice">
+                            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:text="타겟 부위 선택하기" android:textSize="14sp" android:textColor="@color/detail_secondary" android:fontFamily="@font/pretendard_regular" android:includeFontPadding="false" android:layout_weight="1" android:id="@+id/textBodyChoice" />
+                            <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/create_ic_chevron_down" android:id="@+id/imageBodyChevron" />
+                        </LinearLayout>
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone" android:id="@+id/listBodyChoice" />
+                    </LinearLayout>
+                </LinearLayout>
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="20dp">
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginBottom="8dp">
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="필요 기구" android:textSize="16sp" android:textColor="@color/detail_title" android:fontFamily="@font/pretendard_semibold" android:includeFontPadding="false" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="*" android:textSize="14sp" android:textColor="@color/create_orange" android:fontFamily="@font/pretendard_semibold" android:includeFontPadding="false" android:layout_marginStart="4dp" />
+                        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:text="0개 선택됨" android:textSize="12sp" android:textColor="@color/detail_secondary" android:fontFamily="@font/pretendard_regular" android:includeFontPadding="false" android:layout_weight="1" android:gravity="end" android:id="@+id/textEquipmentCount" />
+                    </LinearLayout>
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:background="@drawable/create_field" android:id="@+id/containerEquipmentChoice">
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:minHeight="48dp" android:paddingHorizontal="12dp" android:gravity="center_vertical" android:clickable="true" android:focusable="true" android:id="@+id/headerEquipmentChoice">
+                            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:text="필요 기구 선택하기" android:textSize="14sp" android:textColor="@color/detail_secondary" android:fontFamily="@font/pretendard_regular" android:includeFontPadding="false" android:layout_weight="1" android:id="@+id/textEquipmentChoice" />
+                            <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/create_ic_chevron_down" android:id="@+id/imageEquipmentChevron" />
+                        </LinearLayout>
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone" android:id="@+id/listEquipmentChoice" />
+                    </LinearLayout>
+                </LinearLayout>
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="20dp">
+                    <Button android:id="@+id/btnMoreOptions" android:layout_width="wrap_content" android:layout_height="48dp" android:background="?attr/selectableItemBackground" android:text="추가 설정" android:textColor="@color/detail_primary" android:textAllCaps="false" />
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone" android:id="@+id/moreOptions">
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginBottom="8dp">
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="주의사항" android:textSize="16sp" android:textColor="@color/detail_title" android:fontFamily="@font/pretendard_semibold" android:includeFontPadding="false" />
+                        </LinearLayout>
+                        <EditText android:id="@+id/editPostPrecaution" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:padding="12dp" android:background="@drawable/create_field_selector" android:textSize="14sp" android:textColor="@color/detail_title" android:textColorHint="@color/detail_secondary" android:fontFamily="@font/pretendard_regular" android:hint="운동할 때 주의할 점을 알려주세요." android:minLines="3" android:maxLength="1000" android:inputType="textMultiLine|textCapSentences" />
+                        <CheckBox android:id="@+id/checkJoinWorldCup" android:layout_width="match_parent" android:layout_height="48dp" android:text="월드컵 후보로 참가 신청 (선택)" />
+                        <Spinner android:id="@+id/spinnerWorldCup" android:layout_width="match_parent" android:layout_height="48dp" />
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
         </LinearLayout>
-
-        <Button
-            android:id="@+id/btnSelectVideo"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="동영상 선택 (필수)" />
-
-        <ImageView
-            android:id="@+id/imageVideoPreview"
-            android:layout_width="match_parent"
-            android:layout_height="200dp"
-            android:scaleType="centerCrop"
-            android:contentDescription="선택한 장면의 썸네일 미리보기"
-            android:visibility="gone" />
-
-        <LinearLayout
-            android:id="@+id/thumbnailTimeline"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:visibility="gone">
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:text="@string/thumbnail_timeline_hint" />
-
-            <SeekBar
-                android:id="@+id/seekThumbnailTime"
-                android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:contentDescription="@string/thumbnail_timeline_description"
-                android:max="10000" />
-
-            <TextView
-                android:id="@+id/textThumbnailTime"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="end"
-                android:textSize="14sp" />
-        </LinearLayout>
-
-        <TextView
-            android:id="@+id/textVideoStatus"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="동영상을 선택한 뒤 썸네일 장면을 고를 수 있습니다." />
-
-        <!-- 제목과 운동 설명 -->
-        <EditText
-            android:id="@+id/editPostTitle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:hint="제목"
-            android:inputType="textCapSentences"
-            android:maxLength="60"
-            android:maxLines="1" />
-
-        <EditText
-            android:id="@+id/editPostDescription"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:gravity="top|start"
-            android:hint="운동 방법을 설명해주세요."
-            android:inputType="textMultiLine|textCapSentences"
-            android:maxLength="3000"
-            android:minLines="5" />
-
-        <EditText
-            android:id="@+id/editPostPrecaution"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:gravity="top|start"
-            android:hint="주의사항 (선택)"
-            android:inputType="textMultiLine|textCapSentences"
-            android:maxLength="1000"
-            android:minLines="3" />
-
-        <!-- 주 운동 부위는 하나만 선택 -->
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:text="주 운동 부위"
-            android:textSize="16sp"
-            android:textStyle="bold" />
-
-        <Spinner
-            android:id="@+id/spinnerPrimaryBodyPart"
-            android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:layout_marginTop="8dp" />
-
-        <!-- 보조 부위와 필요 기구는 여러 개 선택 -->
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:text="보조 운동 부위 (선택)"
-            android:textSize="16sp"
-            android:textStyle="bold" />
-
-        <Button
-            android:id="@+id/btnSecondaryBodyParts"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="보조 운동 부위 선택" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:text="필요 기구"
-            android:textSize="16sp"
-            android:textStyle="bold" />
-
-        <Button
-            android:id="@+id/btnEquipment"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="기구 선택" />
-
-        <CheckBox
-            android:id="@+id/checkJoinWorldCup"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:minHeight="48dp"
-            android:layout_marginTop="20dp"
-            android:text="모집 중인 월드컵 후보로 참가 신청 (선택)" />
-        <Spinner
-            android:id="@+id/spinnerWorldCup"
-            android:layout_width="match_parent"
-            android:layout_height="48dp" />
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="운영자가 후보를 선정한 뒤 참가가 확정됩니다. 진행 중인 대진에는 추가되지 않습니다."
-            android:textSize="12sp" />
-
-        <!-- 동영상 업로드가 끝나면 게시글 저장 -->
-        <Button
-            android:id="@+id/btnSubmitPost"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="28dp"
-            android:text="등록" />
-
-    </LinearLayout>
-</ScrollView>
+    </ScrollView>
+</LinearLayout>

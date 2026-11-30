@@ -18,6 +18,7 @@ import androidx.media3.ui.PlayerView;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.storage.FirebaseStorage;
 import com.gymrats.ui.community.VideoPlaybackCache;
+import com.gymrats.ui.community.VideoPlayerFactory;
 
 /** One decoder/audio source shared by both candidates; async results are scoped to a matchup. */
 @androidx.media3.common.util.UnstableApi
@@ -101,7 +102,10 @@ final class CupVideoPlayback {
                     paths[side] = post.getString("videoPath");
                     if (paths[side] == null || paths[side].isEmpty()) { fail(side, request, "등록된 영상이 없습니다"); return; }
                     resolveUrl(side, request);
-                }).addOnFailureListener(error -> fail(side, request, "영상을 불러오지 못했습니다"));
+                }).addOnFailureListener(error -> {
+                    android.util.Log.w("WorldCupVideo", "Candidate post lookup failed", error);
+                    fail(side, request, "영상을 불러오지 못했습니다");
+                });
     }
     private void resolveUrl(int side, int request) {
         try {
@@ -111,12 +115,18 @@ final class CupVideoPlayback {
                         resolving[side] = false; uris[side] = uri;
                         if (active == side && started && wantsPlayback) initialize(side, request);
                         else idle(side, "");
-                    }).addOnFailureListener(error -> fail(side, request, "영상 연결 실패 · 다시 시도해주세요"));
-        } catch (IllegalArgumentException error) { fail(side, request, "영상 주소를 확인할 수 없습니다"); }
+                    }).addOnFailureListener(error -> {
+                        android.util.Log.w("WorldCupVideo", "Video URL lookup failed", error);
+                        fail(side, request, "영상 연결 실패 · 다시 시도해주세요");
+                    });
+        } catch (IllegalArgumentException error) {
+            android.util.Log.w("WorldCupVideo", "Invalid video path", error);
+            fail(side, request, "영상 주소를 확인할 수 없습니다");
+        }
     }
     private void initialize(int side, int request) {
         if (!started || active != side || request != generation || player != null) return;
-        ExoPlayer current = new ExoPlayer.Builder(application).build(); player = current;
+        ExoPlayer current = VideoPlayerFactory.create(application); player = current;
         current.setAudioAttributes(new AudioAttributes.Builder().setUsage(C.USAGE_MEDIA)
                 .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true);
         current.setHandleAudioBecomingNoisy(true); current.setRepeatMode(Player.REPEAT_MODE_ONE);

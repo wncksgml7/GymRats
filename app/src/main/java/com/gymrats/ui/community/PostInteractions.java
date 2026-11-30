@@ -32,9 +32,13 @@ public final class PostInteractions {
 
     public DocumentReference post(String id) { return db.collection("posts").document(id); }
     public DocumentReference like(String id) { return post(id).collection("likes").document(uid); }
+    DocumentReference entryLike(DocumentReference entry) {
+        return entry.collection("likes").document(uid);
+    }
     public DocumentReference bookmark(String id) {
         return db.collection("users").document(uid).collection("bookmarks").document(id);
     }
+    String userId() { return uid; }
     public boolean signedIn() { return uid != null; }
     DocumentReference profile(String uid) { return db.collection("publicProfiles").document(uid); }
 
@@ -51,6 +55,23 @@ public final class PostInteractions {
                 tx.set(like, data);
             } else tx.delete(like);
             tx.update(post, "likeCount", Math.max(0, count(p, "likeCount") + (selected ? 1 : -1)));
+            return null;
+        });
+    }
+
+    Task<Void> setEntryLiked(DocumentReference entry, boolean selected) {
+        if (!signedIn()) return Tasks.forException(new IllegalStateException("로그인이 필요합니다."));
+        DocumentReference like = entryLike(entry);
+        return countedTransaction(entry, (tx, current) -> {
+            DocumentSnapshot existing = tx.get(like);
+            if (!current.exists()) throw new IllegalStateException("삭제된 댓글 또는 후기입니다.");
+            if (existing.exists() == selected) return null;
+            if (selected) {
+                Map<String, Object> data = new HashMap<>();
+                data.put("createdAt", FieldValue.serverTimestamp());
+                tx.set(like, data);
+            } else tx.delete(like);
+            tx.update(entry, "likeCount", Math.max(0, count(current, "likeCount") + (selected ? 1 : -1)));
             return null;
         });
     }

@@ -1,0 +1,76 @@
+<?xml version='1.0' encoding='utf-8'?>
+<FrameLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+    <ImageButton
+        android:id="@+id/btnVideoPlayPause"
+        android:src="@drawable/detail_ic_play"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_gravity="center"
+        android:background="@drawable/detail_play_background"
+        android:padding="@dimen/detail_margin"
+        android:contentDescription="재생 또는 일시정지" />
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:paddingHorizontal="@dimen/detail_related_gap"
+        android:orientation="vertical"
+        android:background="#99000000">
+        <androidx.media3.ui.DefaultTimeBar
+            android:id="@id/exo_progress"
+            android:layout_width="match_parent"
+            android:layout_height="20dp"
+            app:played_color="#FFFFFF"
+            app:scrubber_color="#FFFFFF"
+            app:buffered_color="#889098A3"
+            app:unplayed_color="#55616A"
+            app:bar_height="2dp"
+            app:scrubber_enabled_size="6dp" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="36dp"
+            android:gravity="center_vertical">
+            <TextView
+                android:id="@id/exo_position"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textSize="11sp"
+                android:textColor="#FFFFFF" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text=" / "
+                android:textColor="#FFFFFF"
+                android:textSize="11sp" />
+            <TextView
+                android:id="@id/exo_duration"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="wrap_content"
+                android:textColor="#FFFFFF"
+                android:textSize="11sp" />
+            <androidx.appcompat.widget.AppCompatImageButton
+                android:id="@+id/btnVideoVolume"
+                android:layout_width="40dp"
+                android:layout_height="36dp"
+                android:padding="10dp"
+                app:srcCompat="@drawable/detail_ic_volume"
+                app:tint="#FFFFFF"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="음소거" />
+            <androidx.appcompat.widget.AppCompatImageButton
+                android:id="@+id/btnVideoFullscreen"
+                android:layout_width="40dp"
+                android:layout_height="36dp"
+                android:padding="10dp"
+                app:srcCompat="@drawable/detail_ic_fullscreen"
+                app:tint="#FFFFFF"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="전체 화면" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

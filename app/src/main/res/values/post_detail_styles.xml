@@ -1,0 +1,65 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <style name="PostDetailTheme" parent="PostScreen">
+        <item name="colorPrimary">@color/detail_primary</item>
+        <item name="colorOnSurface">@color/detail_title</item>
+        <item name="android:colorAccent">@color/detail_primary</item>
+        <item name="android:fontFamily">@font/pretendard_regular</item>
+        <item name="fontFamily">@font/pretendard_regular</item>
+    </style>
+    <style name="DetailText">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">@color/detail_body</item>
+        <item name="android:fontFamily">@font/pretendard_regular</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+    <style name="DetailStrong" parent="DetailText">
+        <item name="android:textColor">@color/detail_title</item>
+        <item name="android:fontFamily">@font/pretendard_semibold</item>
+    </style>
+    <style name="DetailAction" parent="Widget.AppCompat.Button.Borderless">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:padding">0dp</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:minHeight">0dp</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:fontFamily">@font/pretendard_semibold</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:background">?attr/selectableItemBackground</item>
+        <item name="android:backgroundTint">@null</item>
+        <item name="android:textColor">@color/detail_action</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+    <style name="DetailTab" parent="DetailAction">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_height">52dp</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:background">@drawable/detail_tab</item>
+    </style>
+    <style name="PostReportRadio" parent="Widget.AppCompat.CompoundButton.RadioButton">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">44dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">@color/detail_body</item>
+        <item name="android:fontFamily">@font/pretendard_regular</item>
+        <item name="android:buttonTint">@color/detail_report_radio</item>
+    </style>
+    <style name="PostReportAction">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">44dp</item>
+        <item name="android:minWidth">56dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:paddingHorizontal">12dp</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:fontFamily">@font/pretendard_semibold</item>
+        <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+    </style>
+</resources>

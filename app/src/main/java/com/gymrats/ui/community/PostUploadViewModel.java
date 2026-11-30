@@ -49,6 +49,20 @@ public class PostUploadViewModel extends AndroidViewModel {
         selectVideo(uri, 0);
     }
 
+    void clearVideo() {
+        if (busy) return;
+        selectionVersion++;
+        videoUri = null;
+        thumbnail = null;
+        durationMs = 0;
+        selectedTimeMs = 0;
+        extracting = false;
+        File old = previewFile;
+        previewFile = null;
+        if (old != null) executor.execute(old::delete);
+        status.setValue("동영상을 선택해주세요.");
+    }
+
     void selectVideo(Uri uri, long restoredTimeMs) {
         if (busy) return;
         int version = ++selectionVersion;

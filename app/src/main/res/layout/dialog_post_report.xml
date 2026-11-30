@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:fillViewport="true"
+    android:background="@drawable/detail_report_dialog"
+    android:clipToOutline="true">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="게시글 신고"
+        android:textSize="20sp"
+        android:textColor="@color/detail_title"
+        android:fontFamily="@font/pretendard_semibold"
+        android:includeFontPadding="false" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="신고 종류와 상세 사유를 입력해주세요."
+        android:textSize="13sp"
+        android:textColor="@color/detail_secondary"
+        android:fontFamily="@font/pretendard_regular"
+        android:includeFontPadding="false" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="20dp"
+        android:text="신고 종류 *"
+        android:textSize="14sp"
+        android:textColor="@color/detail_title"
+        android:fontFamily="@font/pretendard_semibold"
+        android:includeFontPadding="false" />
+
+    <RadioGroup
+        android:id="@+id/reportReasons"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:orientation="vertical">
+
+        <RadioButton
+            android:id="@+id/reportSpam"
+            style="@style/PostReportRadio"
+            android:text="스팸 또는 광고" />
+        <RadioButton
+            android:id="@+id/reportInappropriate"
+            style="@style/PostReportRadio"
+            android:text="부적절한 콘텐츠" />
+        <RadioButton
+            android:id="@+id/reportFalseInformation"
+            style="@style/PostReportRadio"
+            android:text="허위 또는 오해를 부르는 정보" />
+        <RadioButton
+            android:id="@+id/reportCopyright"
+            style="@style/PostReportRadio"
+            android:text="저작권 침해" />
+        <RadioButton
+            android:id="@+id/reportOther"
+            style="@style/PostReportRadio"
+            android:text="기타" />
+    </RadioGroup>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:text="상세 사유 *"
+        android:textSize="14sp"
+        android:textColor="@color/detail_title"
+        android:fontFamily="@font/pretendard_semibold"
+        android:includeFontPadding="false" />
+
+    <EditText
+        android:id="@+id/editReportDetail"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="104dp"
+        android:layout_marginTop="8dp"
+        android:padding="12dp"
+        android:background="@drawable/create_field_selector"
+        android:gravity="top|start"
+        android:inputType="textMultiLine|textCapSentences"
+        android:maxLength="500"
+        android:hint="신고 사유를 자세히 적어주세요."
+        android:textSize="14sp"
+        android:textColor="@color/detail_title"
+        android:textColorHint="@color/detail_secondary"
+        android:fontFamily="@font/pretendard_regular" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:gravity="end|center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/btnCancelReport"
+            style="@style/PostReportAction"
+            android:text="취소"
+            android:textColor="@color/detail_icon" />
+        <TextView
+            android:id="@+id/btnSubmitReport"
+            style="@style/PostReportAction"
+            android:layout_marginStart="8dp"
+            android:text="신고하기"
+            android:textColor="@color/detail_action" />
+    </LinearLayout>
+    </LinearLayout>
+</ScrollView>

@@ -1,0 +1,21 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <color name="detail_primary">#4169E1</color>
+    <color name="detail_background">#F2F4F7</color>
+    <color name="detail_card">#FFFFFF</color>
+    <color name="detail_title">#20242C</color>
+    <color name="detail_body">#4B5360</color>
+    <color name="detail_secondary">#9298A3</color>
+    <color name="detail_time">#A3AAB5</color>
+    <color name="detail_icon">#717987</color>
+    <color name="detail_line">#EAECF0</color>
+    <color name="detail_divider">#F1F3F6</color>
+    <color name="detail_border">#DDE1E8</color>
+    <color name="detail_blue_background">#EDF2FF</color>
+    <color name="detail_avatar">#E8EEFF</color>
+    <color name="detail_star">#F59E0B</color>
+    <color name="detail_star_empty">#E3E6EB</color>
+    <color name="detail_disabled">#B9BFC9</color>
+    <color name="detail_like">#EF4444</color>
+    <color name="detail_bookmark_selected">#F59E0B</color>
+</resources>
