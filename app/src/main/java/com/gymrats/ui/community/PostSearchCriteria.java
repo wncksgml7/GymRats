@@ -8,6 +8,7 @@ import java.util.Set;
 
 final class PostSearchCriteria {
     String title = "";
+    boolean reportedOnly;
     final Set<String> bodies = new LinkedHashSet<>();
     final Set<String> details = new LinkedHashSet<>();
     final Set<String> equipment = new LinkedHashSet<>();
@@ -15,6 +16,7 @@ final class PostSearchCriteria {
     PostSearchCriteria copy() {
         PostSearchCriteria result = new PostSearchCriteria();
         result.title = title;
+        result.reportedOnly = reportedOnly;
         result.bodies.addAll(bodies);
         result.details.addAll(details);
         result.equipment.addAll(equipment);
@@ -22,7 +24,7 @@ final class PostSearchCriteria {
     }
 
     boolean isEmpty() {
-        return title.trim().isEmpty() && count() == 0;
+        return title.trim().isEmpty() && count() == 0 && !reportedOnly;
     }
 
     int count() {
@@ -30,6 +32,7 @@ final class PostSearchCriteria {
     }
 
     boolean matches(DocumentSnapshot post) {
+        if (reportedOnly && !"open".equals(post.getString("reportStatus"))) return false;
         String postTitle = post.getString("title");
         if (!title.trim().isEmpty() && (postTitle == null ||
                 !postTitle.toLowerCase(Locale.ROOT).contains(title.trim().toLowerCase(Locale.ROOT)))) return false;

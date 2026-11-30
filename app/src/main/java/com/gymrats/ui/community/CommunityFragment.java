@@ -34,6 +34,7 @@ public class CommunityFragment extends Fragment {
         super.onCreate(state);
         if (state != null) {
             applied.title = state.getString("searchTitle", "");
+            applied.reportedOnly = state.getBoolean("reportedOnly");
             restore(state, "searchBodies", applied.bodies);
             restore(state, "searchDetails", applied.details);
             restore(state, "searchEquipment", applied.equipment);
@@ -48,6 +49,7 @@ public class CommunityFragment extends Fragment {
     @Override public void onSaveInstanceState(@NonNull Bundle state) {
         super.onSaveInstanceState(state);
         state.putString("searchTitle", applied.title);
+        state.putBoolean("reportedOnly", applied.reportedOnly);
         state.putStringArrayList("searchBodies", new ArrayList<>(applied.bodies));
         state.putStringArrayList("searchDetails", new ArrayList<>(applied.details));
         state.putStringArrayList("searchEquipment", new ArrayList<>(applied.equipment));
@@ -80,6 +82,7 @@ public class CommunityFragment extends Fragment {
         if (applied.isEmpty()) { summaryView.setVisibility(View.GONE); return; }
         ArrayList<String> labels = new ArrayList<>();
         if (!applied.title.trim().isEmpty()) labels.add("검색어: " + applied.title.trim());
+        if (applied.reportedOnly) labels.add("신고된 게시글 · 최근 신고순");
         for (String id : applied.bodies) labels.add(ExerciseFilters.label(id));
         for (String id : applied.details) labels.add(ExerciseFilters.label(id));
         for (String id : applied.equipment) labels.add(ExerciseFilters.label(id));
@@ -121,7 +124,14 @@ public class CommunityFragment extends Fragment {
             for (DocumentSnapshot post : page) if (criteria.matches(post)) matches.add(post);
             if (page.size() == 100)
                 readPage(query.startAfter(page.get(page.size() - 1)), matches, generation, criteria);
-            else showPosts(matches);
+            else {
+                if (criteria.reportedOnly) matches.sort((a, b) -> {
+                    com.google.firebase.Timestamp left = a.getTimestamp("lastReportedAt");
+                    com.google.firebase.Timestamp right = b.getTimestamp("lastReportedAt");
+                    return right == null ? -1 : left == null ? 1 : right.compareTo(left);
+                });
+                showPosts(matches);
+            }
         });
     }
 

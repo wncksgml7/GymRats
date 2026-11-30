@@ -43,6 +43,17 @@ final class PostDetailUi {
     static void postMenu(View anchor, String text, Runnable report) {
         showMenu(anchor, text, report);
     }
+    static void postMenu(View anchor, String text, Runnable report, Runnable manage) {
+        PopupMenu popup = new PopupMenu(anchor.getContext(), anchor);
+        popup.getMenu().add("내용 복사").setOnMenuItemClickListener(item -> {
+            ClipboardManager clipboard = (ClipboardManager) anchor.getContext().getSystemService(Context.CLIPBOARD_SERVICE);
+            clipboard.setPrimaryClip(ClipData.newPlainText("GymRats", text)); return true;
+        });
+        popup.getMenu().add("신고하기").setOnMenuItemClickListener(item -> { report.run(); return true; });
+        if (Boolean.TRUE.equals(anchor.getTag(com.gymrats.R.id.btnPostMore)))
+            popup.getMenu().add("신고 관리하기").setOnMenuItemClickListener(item -> { manage.run(); return true; });
+        popup.show();
+    }
     private static void showMenu(View anchor, String text, Runnable report) {
         PopupMenu popup = new PopupMenu(anchor.getContext(), anchor);
         popup.getMenu().add("내용 복사").setOnMenuItemClickListener(item -> {

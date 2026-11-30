@@ -1,0 +1,75 @@
+// For the user's current complete rules, follow POST_REPORTS_CONSOLE_PATCH.md.
+// This older generic fragment is not a complete replacement for the existing rules.
+// The app uses worldCupOperators/{uid}.enabled as its operator role.
+
+function isPostOperator() {
+  return request.auth != null
+    && get(/databases/$(database)/documents/worldCupOperators/$(request.auth.uid)).data.enabled == true;
+}
+
+function reporterReportUpdate(postId) {
+  let reportPath = /databases/$(database)/documents/posts/$(postId)/reports/$(request.auth.uid);
+  return request.auth != null
+    && resource.data.status == 'published'
+    && resource.data.authorId != request.auth.uid
+    && !exists(reportPath) && existsAfter(reportPath)
+    && request.resource.data.diff(resource.data).affectedKeys()
+         .hasOnly(['reportCount', 'reportStatus', 'lastReportedAt'])
+    && request.resource.data.reportCount == resource.data.get('reportCount', 0) + 1
+    && request.resource.data.reportStatus == 'open'
+    && request.resource.data.lastReportedAt == request.time;
+}
+
+function postReportDecision() {
+  return isPostOperator()
+    && resource.data.reportStatus == 'open'
+    && request.resource.data.reportStatus == 'resolved'
+    && request.resource.data.reportDecision in ['deleted', 'dismissed']
+    && request.resource.data.reportDecisionReason is string
+    && request.resource.data.reportDecisionReason.size() > 0
+    && request.resource.data.reportDecisionReason.size() <= 1000
+    && request.resource.data.reportDecidedBy == request.auth.uid
+    && request.resource.data.reportDecidedAt == request.time
+    && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+      'status', 'reportStatus', 'reportDecision', 'reportDecisionReason',
+      'reportDecidedBy', 'reportDecidedAt'])
+    && ((request.resource.data.reportDecision == 'deleted'
+           && request.resource.data.status == 'deleted')
+        || (request.resource.data.reportDecision == 'dismissed'
+           && request.resource.data.status == resource.data.status));
+}
+
+// Inside the EXISTING match /posts/{postId}:
+// allow update: if <your existing update condition>
+//   || reporterReportUpdate(postId) || postReportDecision();
+// Existing allow clauses are ORed, so review any broad author update rule to
+// ensure authors cannot alter reportCount/reportStatus/decision fields.
+
+match /posts/{postId}/reports/{reporterId} {
+  allow get: if request.auth != null
+    && (request.auth.uid == reporterId || isPostOperator());
+  allow list: if isPostOperator();
+  allow create: if request.auth != null && request.auth.uid == reporterId
+    && get(/databases/$(database)/documents/posts/$(postId)).data.status == 'published'
+    && get(/databases/$(database)/documents/posts/$(postId)).data.authorId != reporterId
+    && request.resource.data.keys().hasOnly(['reporterId', 'reason', 'detail', 'createdAt'])
+    && request.resource.data.reporterId == reporterId
+    && request.resource.data.reason is string && request.resource.data.reason.size() > 0
+    && request.resource.data.reason.size() <= 100
+    && request.resource.data.detail is string && request.resource.data.detail.size() > 0
+    && request.resource.data.detail.size() <= 1000
+    && request.resource.data.createdAt == request.time
+    && getAfter(/databases/$(database)/documents/posts/$(postId)).data.reportCount
+         == get(/databases/$(database)/documents/posts/$(postId)).data.get('reportCount', 0) + 1;
+  allow update, delete: if false;
+}
+
+// Inside the EXISTING match /users/{userId}/notifications/{notificationId}:
+// allow create: if isPostOperator()
+//   && request.resource.data.keys().hasOnly(['type', 'message', 'postId', 'isRead', 'createdAt'])
+//   && request.resource.data.type == 'report'
+//   && request.resource.data.message is string
+//   && request.resource.data.message.size() > 0
+//   && request.resource.data.message.size() <= 2000
+//   && request.resource.data.isRead == false
+//   && request.resource.data.createdAt == request.time;

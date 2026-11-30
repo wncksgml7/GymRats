@@ -88,7 +88,8 @@ public class MainActivity extends AppCompatActivity {
                     // These screens supply their own centered, fixed headers.
                     findViewById(R.id.appTitle).setVisibility(
                             cupFullscreen || currentId == R.id.postDetailFragment
-                                    || currentId == R.id.postCreateFragment ? View.GONE : View.VISIBLE);
+                                    || currentId == R.id.postCreateFragment
+                                    || currentId == R.id.postReportManagementFragment ? View.GONE : View.VISIBLE);
 
                     boolean isCommunityScreen =
                             currentId == R.id.communityFragment ||
@@ -110,6 +111,7 @@ public class MainActivity extends AppCompatActivity {
                             currentId == R.id.postCreateFragment ||
                                     currentId == R.id.reviewCreateFragment ||
                                     currentId == R.id.postDetailFragment ||
+                                    currentId == R.id.postReportManagementFragment ||
                                     currentId == R.id.authorProfileFragment ||
                                     currentId == R.id.notificationFragment ||
                                     currentId == R.id.worldCupMatchFragment ||

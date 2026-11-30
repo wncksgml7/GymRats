@@ -165,6 +165,11 @@ public class PostDetailFragment extends Fragment {
                         return;
                     }
 
+                    if ("deleted".equals(post.getString("status"))) {
+                        showError(view, "삭제된 게시글입니다.");
+                        return;
+                    }
+
                     showPost(view, post);
                 });
     }
@@ -186,7 +191,14 @@ public class PostDetailFragment extends Fragment {
         setText(view, R.id.textDetailViews, String.valueOf(PostInteractions.count(post, "viewCount")));
         view.findViewById(R.id.btnPostMore).setOnClickListener(v -> PostDetailUi.postMenu(v,
                 getText(post, "title") + "\n" + getText(post, "description"),
-                () -> new PostReportDialogFragment().show(getChildFragmentManager(), "postReport")));
+                () -> PostReportDialogFragment.forPost(post.getId())
+                        .show(getChildFragmentManager(), "postReport"),
+                () -> openReportManagement(post.getId())));
+
+        PostReports.isOperator().addOnSuccessListener(operator -> {
+            if (operator && isAdded() && getView() == view)
+                view.findViewById(R.id.btnPostMore).setTag(R.id.btnPostMore, true);
+        });
 
         setText(
                 view,
@@ -253,6 +265,11 @@ public class PostDetailFragment extends Fragment {
             playerView.setVisibility(View.VISIBLE);
             resolveVideo(view);
         }
+    }
+
+    private void openReportManagement(String postId) {
+        Bundle args = new Bundle(); args.putString("postId", postId);
+        NavHostFragment.findNavController(this).navigate(R.id.postReportManagementFragment, args);
     }
 
     private void resolveVideo(View view) {

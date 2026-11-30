@@ -73,7 +73,14 @@ public final class PostSearchSheet extends BottomSheetDialogFragment {
         binding.clearTitle.setOnClickListener(v -> binding.searchTitle.setText(""));
         binding.closeSearch.setOnClickListener(v -> dismiss());
         binding.resetFilters.setOnClickListener(v -> {
-            draft.bodies.clear(); draft.details.clear(); draft.equipment.clear(); refresh();
+            draft.bodies.clear(); draft.details.clear(); draft.equipment.clear();
+            draft.reportedOnly = false; refresh();
+        });
+        PostReports.isOperator().addOnSuccessListener(operator -> {
+            if (operator && binding != null) binding.adminReportFilter.setVisibility(View.VISIBLE);
+        });
+        binding.adminReportFilter.setOnClickListener(v -> {
+            draft.reportedOnly = !draft.reportedOnly; refresh();
         });
         binding.applySearch.setOnClickListener(v -> submit());
         binding.searchTitle.setOnEditorActionListener((v, action, event) -> {
@@ -189,6 +196,8 @@ public final class PostSearchSheet extends BottomSheetDialogFragment {
             }
         }
         int count = draft.count();
+        binding.adminReportFilter.setText(draft.reportedOnly
+                ? "✓  신고된 게시글만 보기 · 최근 신고순" : "신고된 게시글만 보기");
         binding.totalCount.setText(count == 0 ? "" : count + "개");
         binding.applySearch.setText(count == 0 ? "⌕  검색하기" : "⌕  검색하기 (" + count + "개 필터)");
         binding.summaryArea.setVisibility(count == 0 ? View.GONE : View.VISIBLE);
