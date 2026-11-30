@@ -475,24 +475,10 @@ public class PostDetailFragment extends Fragment {
     }
 
     private String getLabel(String id) {
-        switch (id) {
-            case "chest": return "가슴";
-            case "back": return "등";
-            case "legs": return "하체";
-            case "shoulders": return "어깨";
-            case "arms": return "팔";
-            case "abs": return "복근";
-            case "barbell": return "바벨";
-            case "dumbbell": return "덤벨";
-            case "bench": return "벤치";
-            case "cable": return "케이블";
-            case "machine": return "머신";
-            case "bodyweight": return "맨몸";
-            case "band": return "밴드";
-            case "kettlebell": return "케틀벨";
-            default: return id;
-        }
+        if ("bench".equals(id)) return "벤치"; // Legacy posts.
+        return ExerciseFilters.label(id);
     }
+
     private void loadAuthor(View view, String authorId) {
         View authorButton = view.findViewById(R.id.btnPostAuthor);
         TextView authorName = view.findViewById(R.id.textDetailAuthor);

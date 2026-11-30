@@ -81,6 +81,10 @@
                     </LinearLayout>
                 </LinearLayout>
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="20dp">
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="상세 부위 (선택)" android:textSize="16sp" android:textColor="@color/detail_title" android:fontFamily="@font/pretendard_semibold" android:layout_marginBottom="8dp" />
+                    <LinearLayout android:id="@+id/createDetailChoices" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
+                </LinearLayout>
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="20dp">
                     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginBottom="8dp">
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="필요 기구" android:textSize="16sp" android:textColor="@color/detail_title" android:fontFamily="@font/pretendard_semibold" android:includeFontPadding="false" />
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="*" android:textSize="14sp" android:textColor="@color/create_orange" android:fontFamily="@font/pretendard_semibold" android:includeFontPadding="false" android:layout_marginStart="4dp" />

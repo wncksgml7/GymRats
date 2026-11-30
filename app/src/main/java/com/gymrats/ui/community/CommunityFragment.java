@@ -5,137 +5,147 @@ import android.util.Log;
 import android.view.View;
 import android.widget.ProgressBar;
 import android.widget.TextView;
-
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.navigation.fragment.NavHostFragment;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
-
+import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.ListenerRegistration;
 import com.google.firebase.firestore.Query;
 import com.gymrats.R;
+import java.util.ArrayList;
+import java.util.List;
 
 public class CommunityFragment extends Fragment {
-
     private static final String TAG = "CommunityFragment";
-
     private PostAdapter adapter;
     private ProgressBar progressBar;
-    private TextView messageView;
+    private TextView messageView, summaryView;
     private ListenerRegistration postsListener;
+    private PostSearchCriteria applied = new PostSearchCriteria();
+    private int requestGeneration;
 
-    public CommunityFragment() {
-        super(R.layout.fragment_community);
+    public CommunityFragment() { super(R.layout.fragment_community); }
+
+    @Override public void onCreate(@Nullable Bundle state) {
+        super.onCreate(state);
+        if (state != null) {
+            applied.title = state.getString("searchTitle", "");
+            restore(state, "searchBodies", applied.bodies);
+            restore(state, "searchDetails", applied.details);
+            restore(state, "searchEquipment", applied.equipment);
+        }
     }
 
-    @Override
-    public void onViewCreated(
-            @NonNull View view,
-            @Nullable Bundle savedInstanceState
-    ) {
-        super.onViewCreated(view, savedInstanceState);
+    private void restore(Bundle state, String key, java.util.Set<String> destination) {
+        ArrayList<String> values = state.getStringArrayList(key);
+        if (values != null) destination.addAll(values);
+    }
 
+    @Override public void onSaveInstanceState(@NonNull Bundle state) {
+        super.onSaveInstanceState(state);
+        state.putString("searchTitle", applied.title);
+        state.putStringArrayList("searchBodies", new ArrayList<>(applied.bodies));
+        state.putStringArrayList("searchDetails", new ArrayList<>(applied.details));
+        state.putStringArrayList("searchEquipment", new ArrayList<>(applied.equipment));
+    }
+
+    @Override public void onViewCreated(@NonNull View view, @Nullable Bundle state) {
+        super.onViewCreated(view, state);
         progressBar = view.findViewById(R.id.progressPosts);
         messageView = view.findViewById(R.id.textPostsMessage);
-
-        // 게시글을 2열 카드 목록으로 표시
-        RecyclerView recyclerView =
-                view.findViewById(R.id.recyclerPosts);
-        // 카드 클릭 시 게시글 ID와 함께 상세 화면으로 이동
+        summaryView = view.findViewById(R.id.appliedSearchSummary);
+        RecyclerView recyclerView = view.findViewById(R.id.recyclerPosts);
         adapter = new PostAdapter(postId -> {
             Bundle arguments = new Bundle();
-            arguments.putString(
-                    PostDetailFragment.ARG_POST_ID,
-                    postId
-            );
-
-            NavHostFragment.findNavController(this)
-                    .navigate(R.id.postDetailFragment, arguments);
+            arguments.putString(PostDetailFragment.ARG_POST_ID, postId);
+            NavHostFragment.findNavController(this).navigate(R.id.postDetailFragment, arguments);
         });
-        recyclerView.setLayoutManager(
-                new GridLayoutManager(requireContext(), 2)
-        );
+        recyclerView.setLayoutManager(new GridLayoutManager(requireContext(), 2));
         recyclerView.setAdapter(adapter);
-
-        // 기존 게시글 작성 화면 이동 유지
         view.findViewById(R.id.btnCreatePost).setOnClickListener(v ->
-                NavHostFragment.findNavController(this)
-                        .navigate(R.id.postCreateFragment)
-        );
+                NavHostFragment.findNavController(this).navigate(R.id.postCreateFragment));
+        view.findViewById(R.id.openPostSearch).setOnClickListener(v ->
+                PostSearchSheet.create(applied, criteria -> {
+                    applied = criteria; renderSummary(); loadPosts();
+                }).show(getChildFragmentManager(), "postSearch"));
+        renderSummary();
     }
 
-    @Override
-    public void onStart() {
-        super.onStart();
+    private void renderSummary() {
+        if (summaryView == null) return;
+        if (applied.isEmpty()) { summaryView.setVisibility(View.GONE); return; }
+        ArrayList<String> labels = new ArrayList<>();
+        if (!applied.title.trim().isEmpty()) labels.add("검색어: " + applied.title.trim());
+        for (String id : applied.bodies) labels.add(ExerciseFilters.label(id));
+        for (String id : applied.details) labels.add(ExerciseFilters.label(id));
+        for (String id : applied.equipment) labels.add(ExerciseFilters.label(id));
+        summaryView.setText(android.text.TextUtils.join("  ·  ", labels));
+        summaryView.setVisibility(View.VISIBLE);
+    }
 
-        progressBar.setVisibility(View.VISIBLE);
-        messageView.setVisibility(View.GONE);
+    @Override public void onStart() { super.onStart(); loadPosts(); }
 
-        // 공개된 게시글을 최신순으로 최대 50개 조회
-        postsListener = FirebaseFirestore.getInstance()
-                .collection("posts")
+    private Query published() {
+        return FirebaseFirestore.getInstance().collection("posts")
                 .whereEqualTo("status", "published")
-                .orderBy("createdAt", Query.Direction.DESCENDING)
-                .limit(50)
-                .addSnapshotListener((snapshot, error) -> {
-                    if (getView() == null || adapter == null) {
-                        return;
-                    }
-
-                    progressBar.setVisibility(View.GONE);
-
-                    // 조회 실패와 빈 목록을 구분
-                    if (error != null) {
-                        Log.e(TAG, "게시글 목록 조회 실패", error);
-
-                        messageView.setText(
-                                "게시글을 불러오지 못했습니다."
-                        );
-                        messageView.setVisibility(View.VISIBLE);
-                        return;
-                    }
-
-                    if (snapshot == null) {
-                        messageView.setText(
-                                "게시글을 불러오지 못했습니다."
-                        );
-                        messageView.setVisibility(View.VISIBLE);
-                        return;
-                    }
-
-                    adapter.submitPosts(snapshot.getDocuments());
-
-                    messageView.setText(
-                            "아직 등록된 운동법이 없습니다."
-                    );
-                    messageView.setVisibility(
-                            snapshot.isEmpty()
-                                    ? View.VISIBLE
-                                    : View.GONE
-                    );
-                });
+                .orderBy("createdAt", Query.Direction.DESCENDING);
     }
 
-    @Override
-    public void onStop() {
-        // 화면을 떠나면 실시간 구독 해제
-        if (postsListener != null) {
-            postsListener.remove();
-            postsListener = null;
-        }
+    private void loadPosts() {
+        if (adapter == null) return;
+        int generation = ++requestGeneration;
+        if (postsListener != null) { postsListener.remove(); postsListener = null; }
+        progressBar.setVisibility(View.VISIBLE); messageView.setVisibility(View.GONE);
+        if (applied.isEmpty()) {
+            postsListener = published().limit(50).addSnapshotListener((snapshot, error) -> {
+                if (generation != requestGeneration || adapter == null) return;
+                if (error != null || snapshot == null) { failure(error); return; }
+                showPosts(snapshot.getDocuments());
+            });
+        } else readPage(published(), new ArrayList<>(), generation, applied.copy());
+    }
 
+    // Firestore cannot perform arbitrary substring matching. Search every published page.
+    private void readPage(Query query, ArrayList<DocumentSnapshot> matches,
+            int generation, PostSearchCriteria criteria) {
+        query.limit(100).get().addOnCompleteListener(task -> {
+            if (generation != requestGeneration || adapter == null) return;
+            if (!task.isSuccessful() || task.getResult() == null) {
+                failure(task.getException()); return;
+            }
+            List<DocumentSnapshot> page = task.getResult().getDocuments();
+            for (DocumentSnapshot post : page) if (criteria.matches(post)) matches.add(post);
+            if (page.size() == 100)
+                readPage(query.startAfter(page.get(page.size() - 1)), matches, generation, criteria);
+            else showPosts(matches);
+        });
+    }
+
+    private void showPosts(List<DocumentSnapshot> posts) {
+        progressBar.setVisibility(View.GONE); adapter.submitPosts(posts);
+        messageView.setText(applied.isEmpty() ? "아직 등록된 운동법이 없습니다."
+                : "검색 결과가 없어요.\n검색어나 필터 조건을 변경해보세요.");
+        messageView.setVisibility(posts.isEmpty() ? View.VISIBLE : View.GONE);
+    }
+
+    private void failure(Exception error) {
+        Log.e(TAG, "게시글 검색 실패", error);
+        progressBar.setVisibility(View.GONE);
+        messageView.setText("게시글을 불러오지 못했습니다.");
+        messageView.setVisibility(View.VISIBLE);
+    }
+
+    @Override public void onStop() {
+        requestGeneration++;
+        if (postsListener != null) { postsListener.remove(); postsListener = null; }
         super.onStop();
     }
-
-    @Override
-    public void onDestroyView() {
+    @Override public void onDestroyView() {
         super.onDestroyView();
-
-        adapter = null;
-        progressBar = null;
-        messageView = null;
+        adapter = null; progressBar = null; messageView = null; summaryView = null;
     }
 }

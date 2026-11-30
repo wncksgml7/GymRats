@@ -52,29 +52,46 @@ public class PostCreateFragment extends Fragment {
             });
 
     // 표시 이름과 DB에 저장할 ID는 같은 순서로 관리
-    private static final String[] BODY_NAMES = {
-            "가슴", "등", "하체", "어깨", "팔", "복근"
-    };
-
-    private static final String[] BODY_IDS = {
-            "chest", "back", "legs", "shoulders", "arms", "abs"
-    };
-
-    private static final String[] EQUIPMENT_NAMES = {
-            "바벨", "덤벨", "케이블", "머신", "맨몸", "밴드", "케틀벨"
-    };
-
-    private static final String[] EQUIPMENT_IDS = {
-            "barbell", "dumbbell", "cable", "machine",
-            "bodyweight", "band", "kettlebell"
-    };
+    private static final String[] BODY_NAMES = ExerciseFilters.BODY_NAMES;
+    private static final String[] BODY_IDS = ExerciseFilters.BODY_IDS;
+    private static final String[] EQUIPMENT_NAMES = ExerciseFilters.EQUIPMENT_NAMES;
+    private static final String[] EQUIPMENT_IDS = ExerciseFilters.EQUIPMENT_IDS;
 
     // 선택한 항목의 상태
     private final boolean[] equipmentSelected =
             new boolean[EQUIPMENT_NAMES.length];
 
     private final boolean[] bodySelected = new boolean[BODY_NAMES.length];
+    private final java.util.Set<String> detailSelected = new java.util.LinkedHashSet<>();
     private PostCreateChoice bodyChoice, equipmentChoice;
+
+    private void setupDetailChoices(View root) {
+        android.widget.LinearLayout container = root.findViewById(R.id.createDetailChoices);
+        container.removeAllViews();
+        for (int group = 0; group < ExerciseFilters.BODY_NAMES.length; group++) {
+            TextView heading = new TextView(requireContext());
+            heading.setText(ExerciseFilters.BODY_NAMES[group]);
+            heading.setTextColor(0xff9298A3);
+            heading.setTextSize(12);
+            heading.setTypeface(androidx.core.content.res.ResourcesCompat.getFont(
+                    requireContext(), R.font.pretendard_semibold));
+            android.widget.LinearLayout.LayoutParams headingParams = new android.widget.LinearLayout.LayoutParams(-1, -2);
+            headingParams.topMargin = (int) (12 * getResources().getDisplayMetrics().density);
+            container.addView(heading, headingParams);
+            for (int index = 0; index < ExerciseFilters.DETAIL_IDS[group].length; index++) {
+                String id = ExerciseFilters.DETAIL_IDS[group][index];
+                android.widget.CheckBox choice = new android.widget.CheckBox(requireContext());
+                choice.setText(ExerciseFilters.DETAIL_NAMES[group][index]);
+                choice.setTextColor(0xff4B5360);
+                choice.setButtonTintList(android.content.res.ColorStateList.valueOf(0xff4169E1));
+                choice.setChecked(detailSelected.contains(id));
+                choice.setOnCheckedChangeListener((button, checked) -> {
+                    if (checked) detailSelected.add(id); else detailSelected.remove(id);
+                });
+                container.addView(choice);
+            }
+        }
+    }
 
     public PostCreateFragment() {
         super(R.layout.fragment_post_create);
@@ -94,6 +111,8 @@ public class PostCreateFragment extends Fragment {
         if (savedInstanceState != null) {
             restoreSelection(savedInstanceState, "body", bodySelected);
             restoreSelection(savedInstanceState, "equipment", equipmentSelected);
+            ArrayList<String> details = savedInstanceState.getStringArrayList("detailBodyPartIds");
+            if (details != null) detailSelected.addAll(details);
         }
     }
 
@@ -144,6 +163,7 @@ public class PostCreateFragment extends Fragment {
                 R.id.listEquipmentChoice,R.id.imageEquipmentChevron,R.id.textEquipmentChoice,R.id.textEquipmentCount,
                 "필요 기구 선택하기",EQUIPMENT_NAMES,equipmentSelected,()->updateSubmit(view));
         bodyChoice.other(equipmentChoice);equipmentChoice.other(bodyChoice);
+        setupDetailChoices(view);
         EditText title = view.findViewById(R.id.editPostTitle);
         title.addTextChangedListener(new android.text.TextWatcher() {
             public void beforeTextChanged(CharSequence s,int start,int count,int after) { }
@@ -293,6 +313,7 @@ public class PostCreateFragment extends Fragment {
         outState.putString("selectedCupId", selectedCupId);
         outState.putBooleanArray("body", bodySelected);
         outState.putBooleanArray("equipment", equipmentSelected);
+        outState.putStringArrayList("detailBodyPartIds", new ArrayList<>(detailSelected));
         if (uploadModel.videoUri != null) outState.putString("videoUri", uploadModel.videoUri.toString());
         outState.putLong("thumbnailTimeMs", uploadModel.selectedTimeMs);
     }
@@ -375,6 +396,7 @@ public class PostCreateFragment extends Fragment {
         post.put("primaryBodyPartId", getPrimaryBodyPartId());
         post.put("secondaryBodyPartId", getSecondaryBodyPartIds());
         post.put("equipmentIds", equipmentIds);
+        post.put("detailBodyPartIds", new ArrayList<>(detailSelected));
         boolean apply = ((android.widget.CheckBox) view.findViewById(R.id.checkJoinWorldCup)).isChecked();
         post.put("status", "published");
         post.put("likeCount", 0L);
