@@ -89,8 +89,11 @@
                 android:layout_marginTop="26dp"
                 android:orientation="vertical">
                 <TextView
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:drawableEnd="@drawable/ic_mission_calendar"
+                    android:drawableTint="#626B78"
+                    android:gravity="center_vertical"
                     android:text="오늘의 루틴"
                     android:textColor="#171717"
                     android:textSize="20sp"
@@ -98,7 +101,8 @@
 
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="160dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="188dp"
                     android:layout_marginTop="16dp"
                     android:background="@drawable/bg_widget_card"
                     android:gravity="center"

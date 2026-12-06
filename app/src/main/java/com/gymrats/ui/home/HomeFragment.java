@@ -41,8 +41,7 @@ public class HomeFragment extends Fragment {
     private DocumentReference widgetRef;
     private DailyMissionCard dailyMissionCard;
     private TodayRoutineCard todayRoutine;
-    private android.app.Dialog timerDialog;
-    private View expandedTimer;
+    private TimerScreen timerDialog;
 
     private static final String PREFS = "gymrats_home_widgets";
     private static final String ADDED = "workout_timer_added";
@@ -628,7 +627,7 @@ public class HomeFragment extends Fragment {
             }
 
             if (id.equals("timer") && timerAdded
-                    && timerCard != null && timerCard != expandedTimer) {
+                    && timerCard != null) {
 
                 if (timerCard.getParent() instanceof ViewGroup) {
                     ((ViewGroup) timerCard.getParent())
@@ -639,7 +638,7 @@ public class HomeFragment extends Fragment {
             }
             if (id.equals("rest") && restAdded) {
                 if (restCard == null) createRestTimerWidget();
-                if (restCard != null && restCard != expandedTimer) {
+                if (restCard != null) {
                     if (restCard.getParent() instanceof ViewGroup) {
                         ((ViewGroup) restCard.getParent()).removeView(restCard);
                     }
@@ -688,7 +687,7 @@ public class HomeFragment extends Fragment {
 
         startButton.setOnClickListener(v -> {
             startTimer();
-            expandTimer(timerCard, timerText);
+            expandTimer(false);
         });
         pauseButton.setOnClickListener(v -> pauseTimer());
         resetButton.setOnClickListener(v -> resetTimer());
@@ -750,45 +749,30 @@ public class HomeFragment extends Fragment {
                 ? Math.max(0L, SystemClock.elapsedRealtime() - startedAt) : 0L);
     }
 
-    private void expandTimer(View card, TextView clock) {
+    private void expandTimer(boolean rest) {
         if (timerDialog != null) return;
-        android.app.Dialog dialog = new android.app.Dialog(requireContext(),
-                android.R.style.Theme_Material_Light_NoActionBar_Fullscreen);
-        LinearLayout screen = createSheet();
-        screen.setGravity(Gravity.CENTER);
-        Button close = new Button(requireContext());
-        close.setText("홈으로 돌아가기");
-        close.setOnClickListener(v -> dialog.dismiss());
-        ViewGroup.LayoutParams original = card.getLayoutParams();
-        float originalSize = clock.getTextSize();
-        widgetContainer.removeView(card);
-        expandedTimer = card;
-        timerDialog = dialog;
-        clock.setTextSize(48);
-        screen.addView(card, new LinearLayout.LayoutParams(-1, -2));
-        screen.addView(close);
-        ScrollView scroll = new ScrollView(requireContext());
-        scroll.setFillViewport(true);
-        scroll.addView(screen);
-        dialog.setContentView(scroll);
-        android.view.Window window = dialog.getWindow();
-        if (window != null) {
-            androidx.core.view.WindowInsetsControllerCompat bars =
-                    new androidx.core.view.WindowInsetsControllerCompat(window, window.getDecorView());
-            bars.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars());
-            bars.setSystemBarsBehavior(androidx.core.view.WindowInsetsControllerCompat
-                    .BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        timerDialog = new TimerScreen(requireContext(), rest, () -> {
+            if (rest) (restRunning ? btnRestPause : btnRestStart).performClick();
+            else if (timerRunning) pauseTimer();
+            else startTimer();
+            refreshExpandedTimer();
+        }, () -> {
+            if (rest) btnRestReset.performClick();
+            else resetTimer();
+        }, restTimeButtons);
+        timerDialog.setOnDismissListener(d -> timerDialog = null);
+        refreshExpandedTimer();
+        timerDialog.show();
+    }
+
+    private void refreshExpandedTimer() {
+        if (timerDialog == null) return;
+        if (timerDialog.rest) {
+            timerDialog.render(tvRestTime.getText(), restRunning,
+                    restRemainingMs == restSelectedSeconds * 1000L, restSelectedSeconds);
+        } else {
+            timerDialog.render(timerText.getText(), timerRunning, workoutElapsed() == 0, 0);
         }
-        dialog.setOnDismissListener(d -> {
-            screen.removeView(card);
-            card.setLayoutParams(original);
-            clock.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, originalSize);
-            expandedTimer = null;
-            timerDialog = null;
-            renderWidgets();
-        });
-        dialog.show();
     }
 
     private void renderTimer() {
@@ -801,6 +785,7 @@ public class HomeFragment extends Fragment {
                 (seconds % 3600L) / 60L,
                 seconds % 60L
         ));
+        if (timerDialog != null && !timerDialog.rest) refreshExpandedTimer();
     }
 
     private void updateButtons() {
@@ -869,7 +854,7 @@ public class HomeFragment extends Fragment {
             restRunning = true;
             saveRestState();
             startRestTicker();
-            expandTimer(restCard, tvRestTime);
+            expandTimer(true);
         });
         btnRestPause.setOnClickListener(v -> {
             if (!restRunning) return;
@@ -915,6 +900,7 @@ public class HomeFragment extends Fragment {
                             selected ? 0xFF5B6BD5 : 0xFFF3F4F6));
             restTimeButtons[i].setTextColor(selected ? 0xFFFFFFFF : 0xFF777777);
         }
+        if (timerDialog != null && timerDialog.rest) refreshExpandedTimer();
     }
 
     private void saveRestState() {
@@ -1184,7 +1170,6 @@ public class HomeFragment extends Fragment {
             timerDialog.setOnDismissListener(null);
             timerDialog.dismiss();
             timerDialog = null;
-            expandedTimer = null;
         }
         if (todayRoutine != null) { todayRoutine.close(); todayRoutine = null; }
         if (dailyMissionCard != null) { dailyMissionCard.close(); dailyMissionCard = null; }

@@ -1,6 +1,12 @@
 package com.gymrats.ui.home;
 
 import android.content.Context;
+import android.app.Dialog;
+import android.content.res.ColorStateList;
+import android.graphics.Paint;
+import android.view.Gravity;
+import android.widget.ScrollView;
+import static com.gymrats.ui.home.HomeWidgetStyle.*;
 import android.view.View;
 import android.widget.Button;
 import android.widget.CheckBox;
@@ -46,6 +52,7 @@ final class TodayRoutineCard {
     private ListenerRegistration listener;
     private DocumentReference day;
     private AlertDialog dialog;
+    private Dialog libraryScreen;
     private boolean active;
 
     TodayRoutineCard(LinearLayout root, LongSupplier timer) {
@@ -56,7 +63,8 @@ final class TodayRoutineCard {
         empty = (View) load.getParent();
         details = panel();
         details.setBackgroundResource(R.drawable.bg_widget_card);
-        root.addView(details);
+        root.addView(details, row(context, 12));
+        style(load, BLUE, WHITE, 0);
         load.setOnClickListener(v -> chooseRoutine());
     }
 
@@ -76,6 +84,7 @@ final class TodayRoutineCard {
     void close() {
         pause();
         if (dialog != null) dialog.dismiss();
+        closeLibrary();
     }
 
     private static String today() {
@@ -86,6 +95,7 @@ final class TodayRoutineCard {
         if (!active) return;
         if (listener != null) listener.remove();
         if (dialog != null) dialog.dismiss();
+        closeLibrary();
         day = null;
         details.removeAllViews();
         empty.setVisibility(View.GONE);
@@ -128,23 +138,104 @@ final class TodayRoutineCard {
     private void chooseRoutine() {
         DocumentReference target = day;
         if (!current(target)) return;
+        closeLibrary();
+        Dialog page = new Dialog(context, android.R.style.Theme_Material_Light_NoActionBar);
+        libraryScreen = page;
+        LinearLayout screen = panel();
+        screen.setBackgroundColor(WHITE);
+        LinearLayout header = new LinearLayout(context);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        screen.addView(header);
+        Button back = new Button(context);
+        back.setText("‹");
+        back.setContentDescription("뒤로");
+        style(back, WHITE, INK, 0);
+        back.setTextSize(27);
+        back.setOnClickListener(v -> page.dismiss());
+        header.addView(back, new LinearLayout.LayoutParams(dp(context, 48), dp(context, 48)));
+        TextView title = text(context, "내 루틴", 19, INK, true);
+        title.setGravity(Gravity.CENTER);
+        header.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
+        header.addView(new View(context), new LinearLayout.LayoutParams(dp(context, 48), 1));
+        Button add = button(screen, "＋  새 루틴 만들기", () -> editRoutine(target, null));
+        style(add, PALE, BLUE, 0);
+        ScrollView scroll = new ScrollView(context);
+        screen.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        LinearLayout list = new LinearLayout(context);
+        list.setOrientation(LinearLayout.VERTICAL);
+        scroll.addView(list);
+        label(list, "불러오는 중…");
+        page.setContentView(screen);
+        page.setOnDismissListener(d -> { if (libraryScreen == page) libraryScreen = null; });
+        page.show();
+        android.view.Window w = page.getWindow();
+        if (w != null) {
+            w.setLayout(-1, -1);
+            androidx.core.view.WindowCompat.setDecorFitsSystemWindows(w, false);
+            androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(screen, (v, insets) -> {
+                androidx.core.graphics.Insets bars = insets.getInsets(
+                        androidx.core.view.WindowInsetsCompat.Type.systemBars()
+                                | androidx.core.view.WindowInsetsCompat.Type.displayCutout());
+                int pad = dp(context, 16);
+                screen.setPadding(pad + bars.left, pad + bars.top, pad + bars.right, pad + bars.bottom);
+                return insets;
+            });
+            androidx.core.view.ViewCompat.requestApplyInsets(screen);
+        }
         target.getParent().getParent().collection("routines").get().addOnSuccessListener(result -> {
-            if (!current(target)) return;
-            List<DocumentSnapshot> routines = result.getDocuments();
-            List<String> titles = new ArrayList<>();
-            for (DocumentSnapshot routine : routines) {
-                titles.add(routine.getString("name") + " · 운동 " + exercises(routine).size() + "개");
+            if (!current(target) || libraryScreen != page) return;
+            list.removeAllViews();
+            if (result.isEmpty()) label(list, "저장한 루틴이 없어요. 위에서 첫 루틴을 만들어 보세요.");
+            for (DocumentSnapshot template : result.getDocuments()) {
+                LinearLayout actions = new LinearLayout(context);
+                actions.setGravity(Gravity.CENTER_VERTICAL);
+                list.addView(actions, row(context, 16));
+                actions.addView(text(context, template.getString("name"), 17, INK, true),
+                        new LinearLayout.LayoutParams(0, -2, 1));
+                smallAction(actions, "편집", MUTED, () -> editRoutine(target, template));
+                smallAction(actions, "삭제", 0xffb74148, () ->
+                        show(new AlertDialog.Builder(context).setTitle("저장한 루틴을 삭제할까요?")
+                                .setMessage(template.getString("name")).setNegativeButton("취소", null)
+                                .setPositiveButton("삭제", (d, i) -> {
+                                    if (!current(target)) return;
+                                    template.getReference().delete().addOnSuccessListener(ok -> {
+                                        if (current(target) && libraryScreen == page) chooseRoutine();
+                                    }).addOnFailureListener(e -> failed(target, e));
+                                })));
+                List<String> names = new ArrayList<>();
+                for (Map<String, Object> item : exercises(template)) names.add((String) item.get("name"));
+                label(list, android.text.TextUtils.join(" · ", names));
+                label(list, "운동 " + names.size() + "개");
+                button(list, "불러오기", () -> select(target, template));
+                View line = new View(context);
+                line.setBackgroundColor(LINE);
+                LinearLayout.LayoutParams divider = row(context, 14);
+                divider.height = dp(context, 1);
+                list.addView(line, divider);
             }
-            AlertDialog.Builder builder = new AlertDialog.Builder(context).setTitle("내 루틴")
-                    .setPositiveButton("새 루틴 만들기", (d, w) -> createRoutine(target))
-                    .setNegativeButton("닫기", null);
-            if (titles.isEmpty()) builder.setMessage("저장한 루틴이 없어요. 첫 루틴을 만들어 보세요.");
-            else builder.setItems(titles.toArray(new String[0]), (d, i) -> select(target, routines.get(i)));
-            show(builder);
-        }).addOnFailureListener(e -> failed(target, e));
+        }).addOnFailureListener(e -> {
+            if (current(target) && libraryScreen == page) {
+                list.removeAllViews();
+                label(list, errorMessage(e));
+                button(list, "다시 시도", this::chooseRoutine);
+            }
+        });
     }
 
-    private void createRoutine(DocumentReference target) {
+    private void closeLibrary() {
+        if (libraryScreen != null) libraryScreen.dismiss();
+        libraryScreen = null;
+    }
+
+    private void smallAction(LinearLayout parent, String title, int color, Runnable action) {
+        Button b = new Button(context);
+        b.setText(title);
+        style(b, WHITE, color, 0);
+        b.setOnClickListener(v -> action.run());
+        parent.addView(b, new LinearLayout.LayoutParams(-2, dp(context, 48)));
+    }
+
+    private void editRoutine(DocumentReference target, DocumentSnapshot existing) {
         LinearLayout form = panel();
         EditText name = new EditText(context);
         name.setSingleLine();
@@ -154,14 +245,30 @@ final class TodayRoutineCard {
         items.setMinLines(3);
         form.addView(name);
         form.addView(items);
-        AlertDialog editor = show(new AlertDialog.Builder(context).setTitle("새 루틴 만들기")
-                .setView(form).setPositiveButton("저장하고 불러오기", null).setNegativeButton("취소", null));
+        if (existing != null) {
+            name.setText(existing.getString("name"));
+            List<String> names = new ArrayList<>();
+            for (Map<String, Object> item : exercises(existing)) names.add((String) item.get("name"));
+            items.setText(android.text.TextUtils.join("\n", names));
+        }
+        AlertDialog editor = show(new AlertDialog.Builder(context).setTitle(existing == null ? "새 루틴 만들기" : "루틴 편집")
+                .setView(form).setPositiveButton(existing == null ? "저장하고 불러오기" : "저장", null).setNegativeButton("취소", null));
         Button save = editor.getButton(AlertDialog.BUTTON_POSITIVE);
         save.setOnClickListener(v -> {
             String title = name.getText().toString().trim();
-            List<Map<String, String>> rows = new ArrayList<>();
+            List<Map<String, Object>> rows = new ArrayList<>();
+            List<Map<String, Object>> previous = existing == null ? new ArrayList<>() : exercises(existing);
             for (String line : items.getText().toString().split("\n")) {
-                if (!line.trim().isEmpty()) rows.add(Collections.singletonMap("name", line.trim()));
+                String exercise = line.trim();
+                if (exercise.isEmpty()) continue;
+                Map<String, Object> item = Collections.singletonMap("name", exercise);
+                for (int i = 0; i < previous.size(); i++) {
+                    if (exercise.equals(previous.get(i).get("name"))) {
+                        item = previous.remove(i);
+                        break;
+                    }
+                }
+                rows.add(item);
             }
             if (title.isEmpty()) { name.setError("루틴 이름을 입력하세요."); return; }
             if (rows.isEmpty()) { items.setError("운동을 하나 이상 입력하세요."); return; }
@@ -171,13 +278,20 @@ final class TodayRoutineCard {
             Map<String, Object> data = new HashMap<>();
             data.put("name", title);
             data.put("exercises", rows);
+            if (existing != null) {
+                existing.getReference().update(data).addOnSuccessListener(ok -> {
+                    editor.dismiss();
+                    if (current(target)) chooseRoutine();
+                }).addOnFailureListener(e -> { save.setEnabled(true); failed(target, e); });
+                return;
+            }
             data.put("createdAt", FieldValue.serverTimestamp());
             db.runTransaction(tx -> {
                 ensureEditable(tx.get(target));
                 tx.set(template, data);
                 tx.set(target, draft(template.getId(), title, rows));
                 return null;
-            }).addOnSuccessListener(ok -> editor.dismiss()).addOnFailureListener(e -> {
+            }).addOnSuccessListener(ok -> { editor.dismiss(); if (current(target)) closeLibrary(); }).addOnFailureListener(e -> {
                 save.setEnabled(true);
                 failed(target, e);
             });
@@ -226,7 +340,8 @@ final class TodayRoutineCard {
             if (!template.getId().equals(existing.getString("routineId")))
                 tx.set(target, draft(template.getId(), template.getString("name"), rows));
             return null;
-        }).addOnFailureListener(e -> failed(target, e));
+        }).addOnSuccessListener(ok -> { if (current(target)) closeLibrary(); })
+                .addOnFailureListener(e -> failed(target, e));
     }
 
     private void render(DocumentSnapshot snapshot) {
@@ -237,7 +352,19 @@ final class TodayRoutineCard {
         boolean done = Boolean.TRUE.equals(snapshot.getBoolean("completed"));
         List<Map<String, Object>> rows = exercises(snapshot);
         String id = snapshot.getString("routineId");
-        label(details, snapshot.getString("name")).setTextSize(20);
+        LinearLayout heading = new LinearLayout(context);
+        heading.setGravity(Gravity.CENTER_VERTICAL);
+        details.addView(heading);
+        heading.addView(text(context, snapshot.getString("name"), 19, INK, true),
+                new LinearLayout.LayoutParams(0, -2, 1));
+        Button finish = new Button(context);
+        finish.setText(done ? "운동 완료" : "완료 등록");
+        style(finish, PALE, BLUE, 0);
+        heading.addView(finish);
+        label(details, "운동 " + rows.size() + "개");
+        LinearLayout checklist = panel();
+        checklist.setBackground(shape(context, SURFACE, 0, 12));
+        details.addView(checklist, row(context, 12));
         int count = 0;
         for (int i = 0; i < rows.size(); i++) {
             String field = "checked." + i;
@@ -247,7 +374,11 @@ final class TodayRoutineCard {
             if (checked) count++;
             box.setChecked(checked);
             box.setEnabled(!done);
-            details.addView(box);
+            box.setButtonTintList(ColorStateList.valueOf(checked ? BLUE : MUTED));
+            box.setTextColor(checked ? MUTED : INK);
+            if (checked) box.setPaintFlags(box.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG);
+            box.setMinHeight(dp(context, 44));
+            checklist.addView(box);
             box.setOnClickListener(v -> {
                 boolean desired = box.isChecked();
                 box.setChecked(checked);
@@ -257,14 +388,21 @@ final class TodayRoutineCard {
         ProgressBar progress = new ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal);
         progress.setMax(rows.size());
         progress.setProgress(count);
-        details.addView(progress);
-        label(details, "진행 상태   " + count + " / " + rows.size());
+        LinearLayout progressLabel = new LinearLayout(context);
+        details.addView(progressLabel, row(context, 14));
+        progressLabel.addView(text(context, "진행 상태", 13, MUTED, false),
+                new LinearLayout.LayoutParams(0, -2, 1));
+        progressLabel.addView(text(context, count + " / " + rows.size(), 13, INK, true));
+        progress.setProgressTintList(ColorStateList.valueOf(BLUE));
+        details.addView(progress, row(context, 4));
+        boolean available = !done && !rows.isEmpty() && count == rows.size();
+        finish.setEnabled(available);
+        finish.setAlpha(available || done ? 1f : 0.6f);
+        finish.setOnClickListener(v -> confirm(snapshot.getReference(), id));
         if (done) {
             Long duration = snapshot.getLong("workoutDurationMs");
-            label(details, duration == null ? "운동 완료" : "운동 완료 · " + format(duration));
+            if (duration != null) label(details, "운동 시간  " + format(duration));
         } else {
-            button(details, "운동 완료 등록", () -> confirm(snapshot.getReference(), id))
-                    .setEnabled(!rows.isEmpty() && count == rows.size());
             button(details, "루틴 변경", this::chooseRoutine);
         }
     }
@@ -327,9 +465,8 @@ final class TodayRoutineCard {
     }
 
     private TextView label(LinearLayout parent, String text) {
-        TextView view = new TextView(context);
-        view.setText(text);
-        parent.addView(view);
+        TextView view = text(context, text, 14, MUTED, false);
+        parent.addView(view, row(context, 4));
         return view;
     }
 
@@ -337,7 +474,8 @@ final class TodayRoutineCard {
         Button view = new Button(context);
         view.setText(text);
         view.setOnClickListener(v -> action.run());
-        parent.addView(view);
+        style(view, WHITE, BLUE, LINE);
+        parent.addView(view, row(context, 10));
         return view;
     }
 
