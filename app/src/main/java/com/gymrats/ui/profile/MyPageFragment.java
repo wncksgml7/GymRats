@@ -62,6 +62,9 @@ public class MyPageFragment extends Fragment {
     private final BookmarkCollections bookmarkCollections = new BookmarkCollections();
     private BookmarkCollectionAdapter collectionsAdapter;
 
+    private final TrophyRepository trophyRepository = new TrophyRepository();
+
+
     // profileModules의 type → 화면의 카드 
     private final Map<String, View> moduleViews = new HashMap<>();
 
@@ -98,7 +101,7 @@ public class MyPageFragment extends Fragment {
         View.OnClickListener notReady = v ->
                 Toast.makeText(requireContext(), "준비 중입니다", Toast.LENGTH_SHORT).show();
         view.findViewById(R.id.btnShop).setOnClickListener(notReady);
-        view.findViewById(R.id.tvTrophyManage).setOnClickListener(notReady);
+
 
 
         view.findViewById(R.id.tvCollectionCount).setOnClickListener(v ->
@@ -126,6 +129,7 @@ public class MyPageFragment extends Fragment {
         rvCollections.setLayoutManager(new GridLayoutManager(requireContext(), 2));
         rvCollections.setNestedScrollingEnabled(false);
         rvCollections.setAdapter(collectionsAdapter);
+
 
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
         TextView textEmail = view.findViewById(R.id.textEmail);
@@ -208,6 +212,7 @@ public class MyPageFragment extends Fragment {
             loadMyPosts(view, request, uid);
             loadCommentCount(view, request, uid);
             loadCollections(view, request);
+            loadTrophies(view, request);
         });
     }
 
@@ -252,6 +257,36 @@ public class MyPageFragment extends Fragment {
             List<BookmarkCollectionAdapter.Card> cards = BookmarkCollectionAdapter.cardsFrom(task.getResult());
             collectionsAdapter.submitCards(cards.subList(0, Math.min(COLLECTION_PREVIEW, cards.size())));
             count.setText(task.getResult().collections.size() + "개 폴더 ›");
+        });
+    }
+
+
+    // 트로피 진열장: 금·은·동 개수만 표시, 프로필에는 받은 트로피 개수 배지
+    private void loadTrophies(View view, int request) {
+        View counts = view.findViewById(R.id.layoutTrophyCounts);
+        TextView empty = view.findViewById(R.id.tvTrophyEmpty);
+        TextView badge = view.findViewById(R.id.tvTrophyBadge);
+        trophyRepository.syncAndLoad().addOnCompleteListener(task -> {
+            if (!isAdded() || getView() != view || request != loadRequest) return;
+            if (!task.isSuccessful()) {
+                counts.setVisibility(View.GONE);
+                empty.setText("트로피를 불러오지 못했습니다.");
+                empty.setVisibility(View.VISIBLE);
+                badge.setVisibility(View.GONE);
+                return;
+            }
+            List<DocumentSnapshot> all = task.getResult();
+            int[] byRank = TrophyRepository.counts(all);
+            ((TextView) view.findViewById(R.id.tvGoldCount)).setText(byRank[1] + "개");
+            ((TextView) view.findViewById(R.id.tvSilverCount)).setText(byRank[2] + "개");
+            ((TextView) view.findViewById(R.id.tvBronzeCount)).setText(byRank[3] + "개");
+
+            // 하나도 없으면 0개 세 칸 대신 안내 문구
+            counts.setVisibility(all.isEmpty() ? View.GONE : View.VISIBLE);
+            empty.setText("월드컵에서 1~3위를 하면 트로피를 받아요.");
+            empty.setVisibility(all.isEmpty() ? View.VISIBLE : View.GONE);
+            badge.setText("🏆 트로피 " + all.size() + "개");
+            badge.setVisibility(all.isEmpty() ? View.GONE : View.VISIBLE);
         });
     }
 

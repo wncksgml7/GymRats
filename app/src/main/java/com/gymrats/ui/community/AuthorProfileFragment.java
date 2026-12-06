@@ -54,7 +54,7 @@ public class AuthorProfileFragment extends Fragment {
         view.findViewById(R.id.moduleContainer).setVisibility(View.GONE);
 
         // 방문자에게 관리 버튼이나 샘플 통계를 보여주지 않습니다.
-        for (int id : new int[]{R.id.tvTrophyManage, R.id.tvMyPostsAll,
+        for (int id : new int[]{R.id.tvMyPostsAll,
                 R.id.tvCollectionCount, R.id.tvStreak, R.id.gridContribution}) {
             view.findViewById(id).setVisibility(View.GONE);
         }

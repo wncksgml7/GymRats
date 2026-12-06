@@ -130,7 +130,7 @@ public class ProfileModule {
     public static String descriptionOf(String type) {
         switch (type) {
             case CONTRIBUTION: return "게시글, 후기, 댓글 기록";
-            case TROPHIES: return "전시한 트로피";
+            case TROPHIES: return "받은 트로피";
             case MY_POSTS: return "대표 운동법과 평가 통계";
             case WORLDCUP: return "내 우승작과 참여 기록";
             case COLLECTIONS: return "저장한 운동법 폴더";
