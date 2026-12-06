@@ -1,0 +1,11 @@
+// 기존 Firestore 규칙의 match /databases/{database}/documents 안에 추가합니다.
+match /users/{uid}/routines/{routineId} {
+  allow read, create, update, delete: if request.auth != null && request.auth.uid == uid;
+}
+match /users/{uid}/dailyRoutines/{date} {
+  allow read: if request.auth != null && request.auth.uid == uid;
+  allow create: if request.auth != null && request.auth.uid == uid
+                && request.resource.data.completed == false;
+  allow update: if request.auth != null && request.auth.uid == uid
+                && resource.data.completed == false;
+}

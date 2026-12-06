@@ -40,6 +40,9 @@ public class HomeFragment extends Fragment {
     private FirebaseAuth auth;
     private DocumentReference widgetRef;
     private DailyMissionCard dailyMissionCard;
+    private TodayRoutineCard todayRoutine;
+    private android.app.Dialog timerDialog;
+    private View expandedTimer;
 
     private static final String PREFS = "gymrats_home_widgets";
     private static final String ADDED = "workout_timer_added";
@@ -185,6 +188,7 @@ public class HomeFragment extends Fragment {
 
         widgetContainer = view.findViewById(R.id.widgetContainer);
         routineWidget = view.findViewById(R.id.routineWidget);
+        todayRoutine = new TodayRoutineCard((LinearLayout) routineWidget, this::workoutElapsed);
         ScrollView scrollView = view.findViewById(R.id.homeScrollView);
 
         scrollView.setOnTouchListener((v, event) -> {
@@ -624,7 +628,7 @@ public class HomeFragment extends Fragment {
             }
 
             if (id.equals("timer") && timerAdded
-                    && timerCard != null) {
+                    && timerCard != null && timerCard != expandedTimer) {
 
                 if (timerCard.getParent() instanceof ViewGroup) {
                     ((ViewGroup) timerCard.getParent())
@@ -635,7 +639,7 @@ public class HomeFragment extends Fragment {
             }
             if (id.equals("rest") && restAdded) {
                 if (restCard == null) createRestTimerWidget();
-                if (restCard != null) {
+                if (restCard != null && restCard != expandedTimer) {
                     if (restCard.getParent() instanceof ViewGroup) {
                         ((ViewGroup) restCard.getParent()).removeView(restCard);
                     }
@@ -682,6 +686,7 @@ public class HomeFragment extends Fragment {
         pauseButton = timerCard.findViewById(R.id.btnTimerPause);
         resetButton = timerCard.findViewById(R.id.btnTimerReset);
 
+        timerCard.setOnClickListener(v -> expandTimer(timerCard, timerText));
         startButton.setOnClickListener(v -> startTimer());
         pauseButton.setOnClickListener(v -> pauseTimer());
         resetButton.setOnClickListener(v -> resetTimer());
@@ -738,18 +743,55 @@ public class HomeFragment extends Fragment {
         updateButtons();
     }
 
-    private void renderTimer() {
+    private long workoutElapsed() {
+        return elapsedBeforeStart + (timerRunning
+                ? Math.max(0L, SystemClock.elapsedRealtime() - startedAt) : 0L);
+    }
 
-        if (timerText == null) return;
-
-        long elapsed = elapsedBeforeStart;
-
-        if (timerRunning) {
-            elapsed += SystemClock.elapsedRealtime() - startedAt;
+    private void expandTimer(View card, TextView clock) {
+        if (timerDialog != null) return;
+        android.app.Dialog dialog = new android.app.Dialog(requireContext(),
+                android.R.style.Theme_Material_Light_NoActionBar_Fullscreen);
+        LinearLayout screen = createSheet();
+        screen.setGravity(Gravity.CENTER);
+        Button close = new Button(requireContext());
+        close.setText("홈으로 돌아가기");
+        close.setOnClickListener(v -> dialog.dismiss());
+        ViewGroup.LayoutParams original = card.getLayoutParams();
+        float originalSize = clock.getTextSize();
+        widgetContainer.removeView(card);
+        expandedTimer = card;
+        timerDialog = dialog;
+        clock.setTextSize(48);
+        screen.addView(card, new LinearLayout.LayoutParams(-1, -2));
+        screen.addView(close);
+        ScrollView scroll = new ScrollView(requireContext());
+        scroll.setFillViewport(true);
+        scroll.addView(screen);
+        dialog.setContentView(scroll);
+        android.view.Window window = dialog.getWindow();
+        if (window != null) {
+            androidx.core.view.WindowInsetsControllerCompat bars =
+                    new androidx.core.view.WindowInsetsControllerCompat(window, window.getDecorView());
+            bars.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars());
+            bars.setSystemBarsBehavior(androidx.core.view.WindowInsetsControllerCompat
+                    .BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         }
+        dialog.setOnDismissListener(d -> {
+            screen.removeView(card);
+            card.setLayoutParams(original);
+            clock.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, originalSize);
+            expandedTimer = null;
+            timerDialog = null;
+            renderWidgets();
+        });
+        dialog.show();
+    }
 
-        long seconds = elapsed / 1000L;
-
+    private void renderTimer() {
+        if (timerText == null) return;
+        long seconds = workoutElapsed() / 1000L;
         timerText.setText(String.format(
                 Locale.getDefault(),
                 "%02d:%02d:%02d",
@@ -797,6 +839,7 @@ public class HomeFragment extends Fragment {
         restCard = LayoutInflater.from(requireContext()).inflate(
                 R.layout.widget_rest_timer, widgetContainer, false);
         tvRestTime = restCard.findViewById(R.id.tvRestTime);
+        restCard.setOnClickListener(v -> expandTimer(restCard, tvRestTime));
         btnRestStart = restCard.findViewById(R.id.btnRestStart);
         btnRestPause = restCard.findViewById(R.id.btnRestPause);
         btnRestReset = restCard.findViewById(R.id.btnRestReset);
@@ -1104,6 +1147,7 @@ public class HomeFragment extends Fragment {
     @Override
     public void onResume() {
         super.onResume();
+        if (todayRoutine != null) todayRoutine.resume();
         if (dailyMissionCard != null) dailyMissionCard.resume();
 
         if (timerRunning && timerText != null) {
@@ -1117,6 +1161,7 @@ public class HomeFragment extends Fragment {
 
     @Override
     public void onPause() {
+        if (todayRoutine != null) todayRoutine.pause();
         if (dailyMissionCard != null) dailyMissionCard.pause();
         handler.removeCallbacks(ticker);
         restHandler.removeCallbacks(restTicker);
@@ -1133,6 +1178,13 @@ public class HomeFragment extends Fragment {
 
     @Override
     public void onDestroyView() {
+        if (timerDialog != null) {
+            timerDialog.setOnDismissListener(null);
+            timerDialog.dismiss();
+            timerDialog = null;
+            expandedTimer = null;
+        }
+        if (todayRoutine != null) { todayRoutine.close(); todayRoutine = null; }
         if (dailyMissionCard != null) { dailyMissionCard.close(); dailyMissionCard = null; }
 
         handler.removeCallbacks(ticker);
