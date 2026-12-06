@@ -135,10 +135,10 @@ public class ProfileCustomizeActivity extends AppCompatActivity {
         });
 
         //트로피 개수 요청
-        userRef.collection("trophies").whereEqualTo("isDisplayed", true)
+        userRef.collection("trophies")
                 .count().get(AggregateSource.SERVER)
                 .addOnSuccessListener(snap ->
-                        adapter.setSubtitle(ProfileModule.TROPHIES, snap.getCount() + "개 전시 중"));
+                        adapter.setSubtitle(ProfileModule.TROPHIES, snap.getCount() + "개 수상!"));
 
         //아이템 개수 요청
         userRef.collection("items")
