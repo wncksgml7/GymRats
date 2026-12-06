@@ -11,14 +11,14 @@ public class ProfileModule {
 
     //firestore에 저장되는 type 값 선언
     public static final String CONTRIBUTION = "contribution";
-    public static final String ACHIEVEMENTS = "achievements";
+
     public static final String TROPHIES = "trophies";
     public static final String MY_POSTS = "myPosts";
     public static final String WORLDCUP = "worldcupRecord";
     public static final String COLLECTIONS = "collections";
 
     //여러개의 값 하나의 List로 만듬, 새 모듈을 추가할거면 여기에도 추가해야됨
-    private static final List<String> DEFAULT_ORDER = Arrays.asList(CONTRIBUTION, ACHIEVEMENTS, TROPHIES,
+    private static final List<String> DEFAULT_ORDER = Arrays.asList(CONTRIBUTION, TROPHIES,
             MY_POSTS, WORLDCUP, COLLECTIONS);
 
     private String type;
@@ -118,7 +118,6 @@ public class ProfileModule {
     public static String titleOf(String type) {
         switch (type) {
             case CONTRIBUTION: return "커뮤니티 기여 그래프";
-            case ACHIEVEMENTS: return "나의 도전과제";
             case TROPHIES: return "트로피 진열장";
             case MY_POSTS: return "내가 만든 운동법";
             case WORLDCUP: return "이상형 월드컵 기록";
@@ -131,7 +130,6 @@ public class ProfileModule {
     public static String descriptionOf(String type) {
         switch (type) {
             case CONTRIBUTION: return "게시글, 후기, 댓글 기록";
-            case ACHIEVEMENTS: return "전시한 도전과제";
             case TROPHIES: return "전시한 트로피";
             case MY_POSTS: return "대표 운동법과 평가 통계";
             case WORLDCUP: return "내 우승작과 참여 기록";
