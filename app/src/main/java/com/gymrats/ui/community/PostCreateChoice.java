@@ -67,12 +67,6 @@ final class PostCreateChoice {
             check.setOnClickListener(v->{selected[index]=check.isChecked();render();renderRows();changed.run();});
             list.addView(row,new LinearLayout.LayoutParams(-1,dp(48)));
         }
-        View border2=new View(root.getContext());border2.setBackgroundColor(color(R.color.detail_line));
-        list.addView(border2,new LinearLayout.LayoutParams(-1,dp(1)));
-        TextView done=new TextView(root.getContext());done.setText("선택 완료");done.setTextSize(14);
-        done.setTextColor(color(R.color.detail_primary));PostDetailUi.font(done,R.font.pretendard_semibold);
-        done.setGravity(Gravity.CENTER);done.setOnClickListener(v->expand(false));
-        list.addView(done,new LinearLayout.LayoutParams(-1,dp(44)));
     }
     void render() {
         ArrayList<String> labels=new ArrayList<>();

@@ -28,6 +28,7 @@ public class SignUpActivity extends AppCompatActivity {
     private FirebaseAuth auth;
 
     private TextInputEditText editEmail;
+    private TextInputEditText editNickname;
     private TextInputEditText editPassword;
     private TextInputEditText editPasswordConfirm;
     private Button btnSignUp;
@@ -41,6 +42,7 @@ public class SignUpActivity extends AppCompatActivity {
         auth = FirebaseAuth.getInstance();
 
         editEmail = findViewById(R.id.editEmail);
+        editNickname = findViewById(R.id.editNickname);
         editPassword = findViewById(R.id.editPassword);
         editPasswordConfirm = findViewById(R.id.editPasswordConfirm);
         btnSignUp = findViewById(R.id.btnSignUp);
@@ -70,9 +72,15 @@ public class SignUpActivity extends AppCompatActivity {
 
     private void signUp() {
         String email = getText(editEmail);
+        String nickname = getText(editNickname);
         String password = getText(editPassword);
         String passwordConfirm = getText(editPasswordConfirm);
 
+        if (nickname.length() < 2 || nickname.length() > 20) {
+            editNickname.setError("닉네임은 2~20자로 입력해주세요.");
+            editNickname.requestFocus();
+            return;
+        }
         if (TextUtils.isEmpty(email) || TextUtils.isEmpty(password)) {
             Toast.makeText(this, "이메일과 비밀번호를 입력해주세요.", Toast.LENGTH_SHORT).show();
             return;
@@ -113,7 +121,7 @@ public class SignUpActivity extends AppCompatActivity {
                     }
 
                     UserDocumentManager.createIfMissing(
-                            auth.getCurrentUser().getUid()
+                            auth.getCurrentUser().getUid(), nickname
                     ).addOnCompleteListener(this, userTask -> {
                         setLoading(false);
 

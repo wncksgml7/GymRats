@@ -5,6 +5,7 @@ import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.SavedStateHandle;
 import androidx.lifecycle.ViewModel;
 import java.util.UUID;
+import com.gymrats.ui.profile.PointRepository;
 
 public class ReviewDraftViewModel extends ViewModel {
     private final SavedStateHandle state;
@@ -25,8 +26,17 @@ public class ReviewDraftViewModel extends ViewModel {
         saving.setValue(true);
         new PostInteractions().addEntry(postId, "reviews", state.get("requestId"), content(), rating())
                 .addOnCompleteListener(task -> {
-                    saving.setValue(false);
-                    result.setValue(task.isSuccessful() ? "" : "후기를 저장하지 못했습니다. 네트워크와 접근 권한을 확인하고 다시 시도해 주세요.");
+                    if (!task.isSuccessful()) {
+                        saving.setValue(false);
+                        result.setValue("후기를 저장하지 못했습니다. 네트워크와 접근 권한을 확인하고 다시 시도해 주세요.");
+                        return;
+                    }
+                    PointRepository.review(postId, state.get("requestId"))
+                            .addOnCompleteListener(points -> {
+                                saving.setValue(false);
+                                result.setValue(points.isSuccessful() ? ""
+                                        : "후기는 저장됐지만 포인트 지급에 실패했습니다. 다시 등록하기를 눌러 재시도해 주세요.");
+                            });
                 });
     }
 }

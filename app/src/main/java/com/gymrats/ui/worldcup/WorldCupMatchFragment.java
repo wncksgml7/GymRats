@@ -30,6 +30,7 @@ public class WorldCupMatchFragment extends Fragment {
     private static final String PREFS_NAME = "world_cup";
     private String cupId = WorldCupCatalog.CURRENT;
     private String cupTitle;
+    private String sessionId;
     private CupVideoPlayback videos;
 
     private FragmentWorldCupMatchBinding binding;
@@ -58,6 +59,8 @@ public class WorldCupMatchFragment extends Fragment {
         cupId = getArguments() == null ? WorldCupCatalog.CURRENT
                 : getArguments().getString("cupId", WorldCupCatalog.CURRENT);
         cupTitle = WorldCupCatalog.title(cupId);
+        sessionId = savedInstanceState == null ? java.util.UUID.randomUUID().toString()
+                : savedInstanceState.getString("sessionId", java.util.UUID.randomUUID().toString());
         if (cupId.isEmpty() || cupId.contains("/")) {
             NavHostFragment.findNavController(this).popBackStack();
             return;
@@ -115,7 +118,7 @@ public class WorldCupMatchFragment extends Fragment {
                         if (!WorldCupRepository.canPlay(cup, System.currentTimeMillis()) || candidates.isEmpty()) {
                             showCandidateLoadError(); return;
                         }
-                        restoreRound(candidates);
+                        beginSession(candidates);
                     }).addOnFailureListener(error -> { if (binding == loadingBinding) showCandidateLoadError(); });
             return;
         }
@@ -183,6 +186,26 @@ public class WorldCupMatchFragment extends Fragment {
 
     }
 
+    private void beginSession(List<WorldCupCandidate> candidates) {
+        WorldCupStore.start(cupId, sessionId).addOnCompleteListener(task -> {
+            if (binding == null) return;
+            if (!task.isSuccessful()) { showCandidateLoadError(); return; }
+            Object data = task.getResult();
+            if (!(data instanceof java.util.Map)) { showCandidateLoadError(); return; }
+            java.util.Map<?, ?> response = (java.util.Map<?, ?>) data;
+            Object saved = response.get("choices");
+            if (!(saved instanceof String)) { showCandidateLoadError(); return; }
+            choices.setLength(0); choices.append((String) saved);
+            if (Boolean.TRUE.equals(response.get("completed"))) {
+                String winnerId = (String) response.get("winnerPostId");
+                for (WorldCupCandidate candidate : candidates)
+                    if (candidate.postId.equals(winnerId)) { showWinner(candidate); return; }
+                showCandidateLoadError(); return;
+            }
+            restoreRound(candidates);
+        });
+    }
+
     private void showMatch() {
         int candidateCount = currentRound.size();
         int matchCount = candidateCount / 2;
@@ -206,15 +229,32 @@ public class WorldCupMatchFragment extends Fragment {
 
     private void selectCandidate(int side) {
         if (currentRound.size() < 2) return;
-
-        advanceMatch(side);
-
-        if (currentRound.size() == 1) {
-            showWinner(currentRound.get(0));
-            return;
+        if (WorldCupCatalog.CURRENT.equals(cupId)
+                || java.util.Arrays.asList(WorldCupCatalog.ARCHIVE_IDS).contains(cupId)) {
+            finishSelection(side); return;
         }
+        binding.btnSelectLeft.setEnabled(false); binding.btnSelectRight.setEnabled(false);
+        int step = choices.length();
+        WorldCupStore.choose(cupId, sessionId, step, side).addOnCompleteListener(task -> {
+            if (binding == null) return;
+            if (!task.isSuccessful()) {
+                Toast.makeText(requireContext(), "선택을 저장하지 못했습니다. 다시 눌러주세요.", Toast.LENGTH_SHORT).show();
+                binding.btnSelectLeft.setEnabled(true); binding.btnSelectRight.setEnabled(true); return;
+            }
+            Object result = task.getResult();
+            Object serverChoices = result instanceof java.util.Map ? ((java.util.Map<?, ?>) result).get("choices") : null;
+            if (!(serverChoices instanceof String) || !serverChoices.equals(choices.toString() + side)) {
+                showCandidateLoadError(); return;
+            }
+            finishSelection(side);
+            if (binding != null) { binding.btnSelectLeft.setEnabled(true); binding.btnSelectRight.setEnabled(true); }
+        });
+    }
 
-        showMatch();
+    private void finishSelection(int side) {
+        advanceMatch(side);
+        if (currentRound.size() == 1) showWinner(currentRound.get(0));
+        else showMatch();
     }
 
     private void advanceMatch(int side) {
@@ -239,6 +279,7 @@ public class WorldCupMatchFragment extends Fragment {
         args.putString("winnerVideoPath", winner.videoPath);
         args.putString("cupId", cupId);
         args.putString("winnerThumbnail", winner.thumbnailPath);
+        args.putString("choices", choices.toString());
         worldCupPrefs().edit().putString("winner_" + cupId, winner.title).apply();
 
         NavOptions options = new NavOptions.Builder()
@@ -265,6 +306,7 @@ public class WorldCupMatchFragment extends Fragment {
     public void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
         outState.putString("choices", choices.toString());
+        outState.putString("sessionId", sessionId);
     }
 
     @Override

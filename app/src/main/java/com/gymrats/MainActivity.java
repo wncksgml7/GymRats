@@ -89,7 +89,11 @@ public class MainActivity extends AppCompatActivity {
                     findViewById(R.id.appTitle).setVisibility(
                             cupFullscreen || currentId == R.id.postDetailFragment
                                     || currentId == R.id.postCreateFragment
-                                    || currentId == R.id.postReportManagementFragment ? View.GONE : View.VISIBLE);
+                                    || currentId == R.id.postReportManagementFragment
+                                    || currentId == R.id.announcementListFragment
+                                    || currentId == R.id.announcementDetailFragment
+                                    || currentId == R.id.announcementCreateFragment
+                                    || currentId == R.id.worldCupRankingFragment ? View.GONE : View.VISIBLE);
 
                     boolean isCommunityScreen =
                             currentId == R.id.communityFragment ||
@@ -116,6 +120,7 @@ public class MainActivity extends AppCompatActivity {
                                     currentId == R.id.notificationFragment ||
                                     currentId == R.id.worldCupMatchFragment ||
                                     currentId == R.id.worldCupResultFragment ||
+                                    currentId == R.id.worldCupRankingFragment ||
                                     currentId == R.id.worldCupCreateFragment ||
                                     currentId == R.id.announcementCreateFragment;
 
@@ -137,6 +142,12 @@ public class MainActivity extends AppCompatActivity {
                     false
             );
         });
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (FirebaseAuth.getInstance().getCurrentUser() != null)
+            com.gymrats.ui.profile.PointRepository.dailyLogin();
     }
 
     private void setWorldCupFullscreen(boolean fullscreen) {

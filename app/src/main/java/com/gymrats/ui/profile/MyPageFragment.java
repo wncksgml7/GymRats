@@ -44,6 +44,7 @@ public class MyPageFragment extends Fragment {
     private static final int DAYS = WEEKS * 7;
 
     private final FirebaseFirestore db = FirebaseFirestore.getInstance();
+    private com.google.firebase.firestore.ListenerRegistration pointsListener;
 
     private TextView tvNickname, tvBio, tvFollowerCount, tvFollowingCount, tvPostCount;
     private TextView tvStreak, tvContributionTotal;
@@ -131,6 +132,12 @@ public class MyPageFragment extends Fragment {
         TextView textEmail = view.findViewById(R.id.textEmail);
         if (user != null) {
             textEmail.setText(user.getEmail());
+            pointsListener = db.collection("users").document(user.getUid()).addSnapshotListener((doc, error) -> {
+                if (getView() != view || error != null || doc == null) return;
+                Long points = doc.getLong("points");
+                ((TextView) view.findViewById(R.id.tvPoints)).setText("🪙 "
+                        + java.text.NumberFormat.getIntegerInstance(Locale.KOREA).format(points == null ? 0 : points) + " P");
+            });
         }
 
         Button btnLogout = view.findViewById(R.id.btnLogout);
@@ -269,6 +276,7 @@ public class MyPageFragment extends Fragment {
     }
 
     @Override public void onDestroyView() {
+        if (pointsListener != null) { pointsListener.remove(); pointsListener = null; }
         loadRequest++;
         cancelLoadTimeout();
         ProfileImageLoader.clear(requireView().findViewById(R.id.ivProfile));
