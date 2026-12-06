@@ -1,0 +1,7 @@
+// Add inside match /databases/{database}/documents.
+match /users/{uid}/pushDevices/{token} {
+  allow create, update: if request.auth != null && request.auth.uid == uid
+    && token.size() > 0 && token.size() <= 1500
+    && request.resource.data.keys().hasOnly(['enabled'])
+    && request.resource.data.enabled == true;
+}

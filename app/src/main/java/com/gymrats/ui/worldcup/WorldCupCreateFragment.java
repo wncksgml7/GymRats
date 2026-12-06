@@ -76,7 +76,7 @@ public class WorldCupCreateFragment extends Fragment {
         CheckBox publish = new CheckBox(requireContext()); publish.setText("후보를 확정하고 플레이 일정 공개");
         publish.setChecked(model.publish); root.addView(publish);
         publish.setOnCheckedChangeListener((v, checked) -> { model.publish = checked; model.notifyChanged(); });
-        label(root, "해제하면 모집만 열립니다. 모집 마감은 플레이 시작 시각입니다. 날짜 선택 시 해당 날짜 00:00을 사용합니다.", 13);
+        label(root, "해제하면 모집만 열립니다. 모집 마감은 플레이 시작 시각입니다. 날짜를 고른 뒤 시작·종료 시각을 분 단위로 설정하세요.", 13);
         TextView count = label(root, "", 17);
         LinearLayout candidates = new LinearLayout(requireContext()); candidates.setOrientation(LinearLayout.VERTICAL); root.addView(candidates);
         LinearLayout pages = new LinearLayout(requireContext());
@@ -181,8 +181,14 @@ public class WorldCupCreateFragment extends Fragment {
     private void pickDate(boolean start) {
         Calendar calendar = Calendar.getInstance(); calendar.setTime(start ? model.start : model.end);
         new DatePickerDialog(requireContext(), (v, y, m, d) -> {
-            Calendar selected = Calendar.getInstance(); selected.clear(); selected.set(y, m, d);
-            if (start) model.start = selected.getTime(); else model.end = selected.getTime(); model.notifyChanged();
+            new android.app.TimePickerDialog(requireContext(), (time, hour, minute) -> {
+                Calendar selected = Calendar.getInstance();
+                selected.clear();
+                selected.set(y, m, d, hour, minute);
+                if (start) model.start = selected.getTime();
+                else model.end = selected.getTime();
+                model.notifyChanged();
+            }, calendar.get(Calendar.HOUR_OF_DAY), calendar.get(Calendar.MINUTE), true).show();
         }, calendar.get(Calendar.YEAR), calendar.get(Calendar.MONTH), calendar.get(Calendar.DAY_OF_MONTH)).show();
     }
     private String format(Date date) { return new SimpleDateFormat("yyyy.MM.dd HH:mm", Locale.KOREA).format(date); }

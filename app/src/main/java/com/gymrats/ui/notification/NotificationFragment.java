@@ -2,6 +2,9 @@
 package com.gymrats.ui.notification;
 
 import android.os.Bundle;
+import android.net.Uri;
+import androidx.navigation.NavController;
+import com.gymrats.R;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -79,6 +82,12 @@ public class NotificationFragment extends Fragment {
         binding.btnReadAll.setOnClickListener(v ->
                 markAllAsRead()
         );
+
+        if (android.os.Build.VERSION.SDK_INT >= 33 &&
+                requireContext().checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                        != android.content.pm.PackageManager.PERMISSION_GRANTED && savedInstanceState == null) {
+            requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 34);
+        }
 
         // Firestore 알림 조회
         loadNotifications();
@@ -159,7 +168,7 @@ public class NotificationFragment extends Fragment {
                                 message == null ? "" : message,
                                 formatTime(createdAt),
                                 unread,
-                                document.getReference()
+                                document
                         );
                     }
                 });
@@ -172,7 +181,7 @@ public class NotificationFragment extends Fragment {
             String message,
             String time,
             boolean unread,
-            DocumentReference notificationRef) {
+            DocumentSnapshot document) {
 
         ItemNotificationBinding item =
                 ItemNotificationBinding.inflate(
@@ -192,25 +201,37 @@ public class NotificationFragment extends Fragment {
         // 개별 알림 읽음 처리
         item.notificationRow.setOnClickListener(v -> {
 
-            if (!unread) return;
-
-            item.notificationRow.setEnabled(false);
-
-            notificationRef.update("isRead", true)
-                    .addOnSuccessListener(unused -> {
-                        // SnapshotListener가 화면을 갱신함
-                        Log.d("NOTIFICATION", "읽음 처리 성공");
-                    })
-                    .addOnFailureListener(e -> {
-                        Log.e("NOTIFICATION",
-                                "읽음 처리 실패", e);
-
-                        item.notificationRow.setEnabled(true);
-                        showToast("읽음 처리에 실패했습니다.");
-                    });
+            if (unread) {
+                document.getReference().update("isRead", true)
+                        .addOnFailureListener(e -> Log.w("NOTIFICATION", "읽음 처리 실패", e));
+            }
+            openTarget(document);
         });
 
         container.addView(item.getRoot());
+    }
+
+    private void openTarget(DocumentSnapshot document) {
+        NavController nav = NavHostFragment.findNavController(this);
+        if (nav.getCurrentDestination() == null ||
+                nav.getCurrentDestination().getId() != R.id.notificationFragment) return;
+        String type = document.getString("type");
+        String cup = document.getString("cupId");
+        String post = document.getString("postId");
+        if (("world_cup_winner".equals(type) || "world_cup_rank".equals(type)) && cup != null) {
+            Bundle args = new Bundle();
+            args.putString("cupId", cup);
+            nav.navigate(R.id.worldCupRankingFragment, args);
+        } else if ("follow".equals(type)) {
+            String uid = document.getString("actorId");
+            if (uid == null) uid = document.getString("fromUid");
+            if (uid == null || uid.isEmpty()) { showToast("연결된 회원 정보가 없습니다."); return; }
+            nav.navigate(Uri.parse("gymrats://author").buildUpon().appendPath(uid).build());
+        } else if (post != null && !post.isEmpty()) {
+            nav.navigate(Uri.parse("gymrats://post").buildUpon().appendPath(post).build());
+        } else {
+            showToast("연결된 게시글 정보가 없습니다.");
+        }
     }
 
     // 모든 알림 읽음 처리

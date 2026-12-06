@@ -64,6 +64,15 @@
             android:layout_marginTop="22dp"
             android:orientation="vertical" />
 
+        <Button
+            android:id="@+id/openHomeWorldCup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:backgroundTint="#EDF1FC"
+            android:textColor="#344CA9"
+            android:text="운동 이상형 월드컵  ›" />
+
         <!-- 위젯 구분선 -->
         <TextView
             android:layout_width="match_parent"
