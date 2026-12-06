@@ -47,7 +47,6 @@ public class AuthorProfileFragment extends Fragment {
         follows = new FollowRepository(firestore(), viewerUid());
         view.findViewById(R.id.btnFollowAuthor).setOnClickListener(v -> changeFollow(view));
         cards.put(ProfileModule.CONTRIBUTION, view.findViewById(R.id.cardContribution));
-        cards.put(ProfileModule.ACHIEVEMENTS, view.findViewById(R.id.cardAchievements));
         cards.put(ProfileModule.TROPHIES, view.findViewById(R.id.cardTrophies));
         cards.put(ProfileModule.MY_POSTS, view.findViewById(R.id.cardMyPosts));
         cards.put(ProfileModule.WORLDCUP, view.findViewById(R.id.cardWorldcup));
@@ -55,13 +54,12 @@ public class AuthorProfileFragment extends Fragment {
         view.findViewById(R.id.moduleContainer).setVisibility(View.GONE);
 
         // 방문자에게 관리 버튼이나 샘플 통계를 보여주지 않습니다.
-        for (int id : new int[]{R.id.tvAchievementAll, R.id.tvTrophyManage, R.id.tvMyPostsAll,
+        for (int id : new int[]{R.id.tvTrophyManage, R.id.tvMyPostsAll,
                 R.id.tvCollectionCount, R.id.tvStreak, R.id.gridContribution}) {
             view.findViewById(id).setVisibility(View.GONE);
         }
         ((TextView) view.findViewById(R.id.tvContributionTotal)).setText("기여 기록 공개를 준비 중입니다.");
         ((TextView) view.findViewById(R.id.tvWorldcupSummary)).setText("월드컵 기록 공개를 준비 중입니다.");
-        addMessage(R.id.cardAchievements, "도전과제 전시를 준비 중입니다.");
         addMessage(R.id.cardTrophies, "트로피 전시를 준비 중입니다.");
         addMessage(R.id.cardCollections, "컬렉션 공개를 준비 중입니다.");
         postsMessage = addMessage(R.id.cardMyPosts, "운동법 불러오는 중");

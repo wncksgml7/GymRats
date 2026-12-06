@@ -85,7 +85,7 @@ public class MyPageFragment extends Fragment {
 
         moduleViews.clear();
         moduleViews.put(ProfileModule.CONTRIBUTION, view.findViewById(R.id.cardContribution));
-        moduleViews.put(ProfileModule.ACHIEVEMENTS, view.findViewById(R.id.cardAchievements));
+
         moduleViews.put(ProfileModule.TROPHIES, view.findViewById(R.id.cardTrophies));
         moduleViews.put(ProfileModule.MY_POSTS, view.findViewById(R.id.cardMyPosts));
         moduleViews.put(ProfileModule.WORLDCUP, view.findViewById(R.id.cardWorldcup));
@@ -98,7 +98,6 @@ public class MyPageFragment extends Fragment {
         View.OnClickListener notReady = v ->
                 Toast.makeText(requireContext(), "준비 중입니다", Toast.LENGTH_SHORT).show();
         view.findViewById(R.id.btnShop).setOnClickListener(notReady);
-        view.findViewById(R.id.tvAchievementAll).setOnClickListener(notReady);
         view.findViewById(R.id.tvTrophyManage).setOnClickListener(notReady);
 
 

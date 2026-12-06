@@ -127,10 +127,7 @@ public class ProfileCustomizeActivity extends AppCompatActivity {
             adapter.notifyDataSetChanged(); //데이터가 통째로 바뀌었으니 전체 다시 그림
             btnSave.setEnabled(true);
 
-            Object rawDisplayed = doc.get("displayedAchievements");
-            List<?> displayed = rawDisplayed instanceof List ? (List<?>) rawDisplayed : null;
-            int achievementCount = displayed == null ? 0 : displayed.size();
-            adapter.setSubtitle(ProfileModule.ACHIEVEMENTS, achievementCount + "개 전시 중");
+
         }).addOnFailureListener(error -> {
             if (!isFinishing() && !isDestroyed()) {
                 Toast.makeText(this, "설정을 불러오지 못했습니다. 화면을 다시 열어 주세요.", Toast.LENGTH_LONG).show();
