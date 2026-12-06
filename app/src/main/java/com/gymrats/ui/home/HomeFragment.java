@@ -686,8 +686,10 @@ public class HomeFragment extends Fragment {
         pauseButton = timerCard.findViewById(R.id.btnTimerPause);
         resetButton = timerCard.findViewById(R.id.btnTimerReset);
 
-        timerCard.setOnClickListener(v -> expandTimer(timerCard, timerText));
-        startButton.setOnClickListener(v -> startTimer());
+        startButton.setOnClickListener(v -> {
+            startTimer();
+            expandTimer(timerCard, timerText);
+        });
         pauseButton.setOnClickListener(v -> pauseTimer());
         resetButton.setOnClickListener(v -> resetTimer());
 
@@ -839,7 +841,6 @@ public class HomeFragment extends Fragment {
         restCard = LayoutInflater.from(requireContext()).inflate(
                 R.layout.widget_rest_timer, widgetContainer, false);
         tvRestTime = restCard.findViewById(R.id.tvRestTime);
-        restCard.setOnClickListener(v -> expandTimer(restCard, tvRestTime));
         btnRestStart = restCard.findViewById(R.id.btnRestStart);
         btnRestPause = restCard.findViewById(R.id.btnRestPause);
         btnRestReset = restCard.findViewById(R.id.btnRestReset);
@@ -868,6 +869,7 @@ public class HomeFragment extends Fragment {
             restRunning = true;
             saveRestState();
             startRestTicker();
+            expandTimer(restCard, tvRestTime);
         });
         btnRestPause.setOnClickListener(v -> {
             if (!restRunning) return;

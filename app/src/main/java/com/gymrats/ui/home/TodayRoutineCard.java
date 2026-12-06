@@ -17,6 +17,7 @@ import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.FirebaseFirestoreException;
 import com.google.firebase.firestore.ListenerRegistration;
 import com.google.firebase.firestore.Transaction;
 import com.gymrats.R;
@@ -99,8 +100,11 @@ final class TodayRoutineCard {
         listener = target.addSnapshotListener((snapshot, error) -> {
             if (!current(target)) return;
             if (error != null) {
+                empty.setVisibility(View.GONE);
+                details.setVisibility(View.VISIBLE);
                 details.removeAllViews();
-                label(details, "오늘의 루틴을 불러오지 못했어요.");
+                android.util.Log.w("TodayRoutine", "Failed to load daily routine", error);
+                label(details, errorMessage(error));
                 button(details, "다시 시도", this::bindDay);
                 return;
             }
@@ -337,8 +341,25 @@ final class TodayRoutineCard {
         return view;
     }
 
+    private String errorMessage(Exception error) {
+        if (error instanceof FirebaseFirestoreException) {
+            FirebaseFirestoreException.Code code = ((FirebaseFirestoreException) error).getCode();
+            switch (code) {
+                case PERMISSION_DENIED:
+                    return "루틴 접근 권한이 없어요. Firestore 규칙을 확인하세요. (PERMISSION_DENIED)";
+                case UNAUTHENTICATED:
+                    return "로그인 정보를 확인할 수 없어요. 다시 로그인해 주세요. (UNAUTHENTICATED)";
+                case UNAVAILABLE:
+                    return "서버에 연결할 수 없어요. 네트워크 연결 후 다시 시도하세요. (UNAVAILABLE)";
+                default:
+                    return "루틴 요청에 실패했어요. (" + code + ")";
+            }
+        }
+        return "루틴 요청에 실패했어요. " + error.getLocalizedMessage();
+    }
+
     private void failed(DocumentReference target, Exception error) {
-        if (current(target)) toast("처리하지 못했어요. " + error.getLocalizedMessage());
+        if (current(target)) toast(errorMessage(error));
     }
 
     private void toast(String text) { Toast.makeText(context, text, Toast.LENGTH_LONG).show(); }
