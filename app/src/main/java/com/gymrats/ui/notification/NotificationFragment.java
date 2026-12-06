@@ -269,6 +269,7 @@ public class NotificationFragment extends Fragment {
 
     // 알림 종류별 아이콘
     private String getIcon(String type) {
+        if ("world_cup_winner".equals(type) || "world_cup_rank".equals(type)) return "🏆";
 
         if ("review".equals(type)) return "☆";
         if ("follow".equals(type)) return "♙";

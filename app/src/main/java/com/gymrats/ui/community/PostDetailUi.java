@@ -8,6 +8,7 @@ import android.view.View;
 import android.widget.ImageView;
 import android.widget.TextView;
 import androidx.appcompat.widget.PopupMenu;
+import androidx.appcompat.view.ContextThemeWrapper;
 import androidx.core.content.res.ResourcesCompat;
 import com.bumptech.glide.Glide;
 import com.google.firebase.storage.FirebaseStorage;
@@ -44,7 +45,7 @@ final class PostDetailUi {
         showMenu(anchor, text, report);
     }
     static void postMenu(View anchor, String text, Runnable report, Runnable manage) {
-        PopupMenu popup = new PopupMenu(anchor.getContext(), anchor);
+        PopupMenu popup = new PopupMenu(new ContextThemeWrapper(anchor.getContext(), R.style.GymRatsPostPopupTheme), anchor);
         popup.getMenu().add("내용 복사").setOnMenuItemClickListener(item -> {
             ClipboardManager clipboard = (ClipboardManager) anchor.getContext().getSystemService(Context.CLIPBOARD_SERVICE);
             clipboard.setPrimaryClip(ClipData.newPlainText("GymRats", text)); return true;
@@ -55,7 +56,7 @@ final class PostDetailUi {
         popup.show();
     }
     private static void showMenu(View anchor, String text, Runnable report) {
-        PopupMenu popup = new PopupMenu(anchor.getContext(), anchor);
+        PopupMenu popup = new PopupMenu(new ContextThemeWrapper(anchor.getContext(), R.style.GymRatsPostPopupTheme), anchor);
         popup.getMenu().add("내용 복사").setOnMenuItemClickListener(item -> {
             ClipboardManager clipboard = (ClipboardManager) anchor.getContext().getSystemService(Context.CLIPBOARD_SERVICE);
             clipboard.setPrimaryClip(ClipData.newPlainText("GymRats", text));

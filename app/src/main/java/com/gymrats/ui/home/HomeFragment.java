@@ -39,6 +39,7 @@ public class HomeFragment extends Fragment {
     private FirebaseFirestore db;
     private FirebaseAuth auth;
     private DocumentReference widgetRef;
+    private DailyMissionCard dailyMissionCard;
 
     private static final String PREFS = "gymrats_home_widgets";
     private static final String ADDED = "workout_timer_added";
@@ -180,6 +181,7 @@ public class HomeFragment extends Fragment {
         super.onViewCreated(view, state);
         new com.gymrats.ui.news.HomeNewsController(this, view);
         initFirestore();
+        dailyMissionCard = new DailyMissionCard(this, view.findViewById(R.id.dailyMissionContainer));
 
         widgetContainer = view.findViewById(R.id.widgetContainer);
         routineWidget = view.findViewById(R.id.routineWidget);
@@ -1102,6 +1104,7 @@ public class HomeFragment extends Fragment {
     @Override
     public void onResume() {
         super.onResume();
+        if (dailyMissionCard != null) dailyMissionCard.resume();
 
         if (timerRunning && timerText != null) {
             handler.removeCallbacks(ticker);
@@ -1114,6 +1117,7 @@ public class HomeFragment extends Fragment {
 
     @Override
     public void onPause() {
+        if (dailyMissionCard != null) dailyMissionCard.pause();
         handler.removeCallbacks(ticker);
         restHandler.removeCallbacks(restTicker);
         if (restRunning) {
@@ -1129,6 +1133,7 @@ public class HomeFragment extends Fragment {
 
     @Override
     public void onDestroyView() {
+        if (dailyMissionCard != null) { dailyMissionCard.close(); dailyMissionCard = null; }
 
         handler.removeCallbacks(ticker);
         restHandler.removeCallbacks(restTicker);

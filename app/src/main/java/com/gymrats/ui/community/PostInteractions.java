@@ -10,6 +10,7 @@ import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.FirebaseFirestoreException;
 import com.google.firebase.firestore.Source;
 import com.google.firebase.firestore.Transaction;
+import com.gymrats.ui.profile.DailyMissionRepository;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
@@ -45,10 +46,23 @@ public final class PostInteractions {
     public Task<Void> setLiked(String postId, boolean selected) {
         if (!signedIn()) return Tasks.forException(new IllegalStateException("로그인이 필요합니다."));
         DocumentReference post = post(postId), like = like(postId);
+        long day = DailyMissionRepository.today();
+        DocumentReference missionRef = DailyMissionRepository.todayRef(db, uid, day);
         return countedTransaction(post, (tx, p) -> {
             DocumentSnapshot current = tx.get(like);
             requirePublished(p);
             if (current.exists() == selected) return null;
+            boolean eligible = !uid.equals(p.getString("authorId"));
+            DocumentSnapshot mission = eligible ? tx.get(missionRef) : null;
+            ArrayList<String> likedIds = eligible
+                    ? new ArrayList<>(DailyMissionRepository.likedIds(mission)) : null;
+            if (eligible) {
+                boolean changed = selected ? !likedIds.contains(postId) : likedIds.contains(postId);
+                if (selected && changed) likedIds.add(postId);
+                if (!selected && changed) likedIds.remove(postId);
+                if (changed) tx.set(missionRef, DailyMissionRepository.progress(day, likedIds,
+                        mission != null && Boolean.TRUE.equals(mission.getBoolean("reviewDone"))));
+            }
             if (selected) {
                 Map<String, Object> data = new HashMap<>();
                 data.put("createdAt", FieldValue.serverTimestamp());
@@ -109,11 +123,23 @@ public final class PostInteractions {
             return Tasks.forException(new IllegalArgumentException("글 길이와 별점을 확인해 주세요."));
         }
         DocumentReference post = post(postId), entry = post.collection(kind).document(id);
+        long day = DailyMissionRepository.today();
+        DocumentReference missionRef = review ? DailyMissionRepository.todayRef(db, uid, day) : null;
         return countedTransaction(post, (tx, p) -> {
             DocumentSnapshot previous = tx.get(entry);
             requirePublished(p);
+            DocumentSnapshot mission = review ? tx.get(missionRef) : null;
             // 같은 요청을 다시 보내더라도 문서와 통계가 중복 생성되지 않습니다.
-            if (previous.exists()) return null;
+            if (previous.exists()) {
+                if (review && uid.equals(previous.getString("authorId"))
+                        && previous.getTimestamp("createdAt") != null
+                        && previous.getTimestamp("createdAt").toDate().toInstant()
+                        .atZone(java.time.ZoneId.of("Asia/Seoul")).toLocalDate().toEpochDay() == day
+                        && !Boolean.TRUE.equals(mission.getBoolean("reviewDone")))
+                    tx.set(missionRef, DailyMissionRepository.progress(day,
+                            DailyMissionRepository.likedIds(mission), true));
+                return null;
+            }
             Map<String, Object> data = new HashMap<>();
             data.put("authorId", uid);
             data.put("content", body);
@@ -136,6 +162,9 @@ public final class PostInteractions {
             } else stats.put("commentCount", count(p, "commentCount") + 1);
             tx.set(entry, data);
             tx.update(post, stats);
+            if (review && !Boolean.TRUE.equals(mission.getBoolean("reviewDone")))
+                tx.set(missionRef, DailyMissionRepository.progress(day,
+                        DailyMissionRepository.likedIds(mission), true));
             return null;
         });
     }

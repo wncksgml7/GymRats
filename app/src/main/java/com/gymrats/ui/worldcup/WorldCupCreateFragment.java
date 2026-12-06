@@ -34,12 +34,13 @@ public class WorldCupCreateFragment extends Fragment {
     @Override public void onViewCreated(@NonNull View view, @Nullable Bundle state) {
         model = new ViewModelProvider(this).get(WorldCupCreateViewModel.class);
         LinearLayout root = view.findViewById(R.id.cupContent);
+        backIcon(root);
         TextView status = label(root, "운영자 권한 확인 중…", 16);
         WorldCupRepository.isOperator().addOnSuccessListener(allowed -> {
             if (getView() != view) return;
             if (!allowed) {
                 status.setText("운영자 권한이 없거나 권한을 확인할 수 없습니다.");
-                button(root, "돌아가기", () -> NavHostFragment.findNavController(this).popBackStack()); return;
+                return;
             }
             String id = getArguments() == null ? null : getArguments().getString("cupId");
             if (id != null && !model.initialized) {
@@ -58,7 +59,7 @@ public class WorldCupCreateFragment extends Fragment {
     }
     private void build(LinearLayout root) {
         root.removeAllViews();
-        button(root, "‹ 돌아가기", () -> NavHostFragment.findNavController(this).popBackStack());
+        backIcon(root);
         label(root, model.editId == null ? "월드컵 만들기" : "모집 월드컵 대진 확정", 26);
         label(root, "모집을 먼저 열거나, 후보 8개 또는 16개를 선택해 공개하세요. 공개 후 후보와 대진은 변경할 수 없습니다.", 14);
         EditText title = new EditText(requireContext()); title.setHint("월드컵 제목 (최대 80자)");
@@ -78,7 +79,21 @@ public class WorldCupCreateFragment extends Fragment {
         label(root, "해제하면 모집만 열립니다. 모집 마감은 플레이 시작 시각입니다. 날짜 선택 시 해당 날짜 00:00을 사용합니다.", 13);
         TextView count = label(root, "", 17);
         LinearLayout candidates = new LinearLayout(requireContext()); candidates.setOrientation(LinearLayout.VERTICAL); root.addView(candidates);
-        Button more = button(root, "게시물 더 불러오기", () -> model.loadMore());
+        LinearLayout pages = new LinearLayout(requireContext());
+        pages.setGravity(android.view.Gravity.CENTER);
+        root.addView(pages, new LinearLayout.LayoutParams(-1, -2));
+        Button previous = button(pages, "‹", () -> {
+            if (model.page > 0) { model.page--; model.notifyChanged(); }
+        });
+        TextView pageNumber = new TextView(requireContext());
+        pageNumber.setTextSize(16); pageNumber.setTextColor(0xFF4169E1);
+        pageNumber.setGravity(android.view.Gravity.CENTER);
+        pages.addView(pageNumber, new LinearLayout.LayoutParams(dp(48), dp(48)));
+        Button next = button(pages, "›", () -> {
+            if ((model.page + 1) * WorldCupCreateViewModel.PAGE_SIZE < model.posts.size()) {
+                model.page++; model.notifyChanged();
+            } else if (!model.exhausted) model.loadMore(true);
+        });
         button(root, "선택한 후보 순서 섞기", () -> { Collections.shuffle(model.selected); model.notifyChanged(); });
         button(root, "대진 미리보기", () -> {
             StringBuilder text = new StringBuilder();
@@ -105,13 +120,18 @@ public class WorldCupCreateFragment extends Fragment {
                     .setPositiveButton("저장", (d, w) -> model.save()).setNegativeButton("취소", null).show();
         });
         final int[] renderedPosts = {-1};
+        final int[] renderedPage = {-1};
         model.changed.observe(getViewLifecycleOwner(), ignored -> {
             start.setText("플레이 시작: " + format(model.start)); end.setText("플레이 종료: " + format(model.end));
             count.setText("공개 게시물 · 선택 " + model.selected.size() + "개 / 8개 또는 16개");
-            if (renderedPosts[0] != model.posts.size()) {
+            if (renderedPosts[0] != model.posts.size() || renderedPage[0] != model.page) {
             renderedPosts[0] = model.posts.size();
+            renderedPage[0] = model.page;
             candidates.removeAllViews();
-            for (DocumentSnapshot post : model.posts) {
+            int from = model.page * WorldCupCreateViewModel.PAGE_SIZE;
+            int to = Math.min(from + WorldCupCreateViewModel.PAGE_SIZE, model.posts.size());
+            for (int index = from; index < to; index++) {
+                DocumentSnapshot post = model.posts.get(index);
                 String name = post.getString("title"); if (name == null || name.trim().isEmpty()) continue;
                 CheckBox check = new CheckBox(requireContext());
                 check.setText(name + (model.editId != null && model.editId.equals(post.getString("worldCupApplicationId")) ? "  · 참가 신청" : ""));
@@ -125,9 +145,19 @@ public class WorldCupCreateFragment extends Fragment {
                 });
             }
             }
+            pageNumber.setText(String.valueOf(model.page + 1));
+            previous.setEnabled(!model.busy && model.page > 0);
+            next.setEnabled(!model.busy && !model.loadingPosts
+                    && ((model.page + 1) * WorldCupCreateViewModel.PAGE_SIZE < model.posts.size()
+                        || !model.exhausted));
             message.setText(model.message); save.setText(model.busy ? "저장 중…" : model.publish ? "대진 확정하고 공개" : "후보 모집 시작");
+            save.setBackgroundTintList(android.content.res.ColorStateList.valueOf(model.publish ? 0xFF4169E1 : 0xFF9CA5B3));
+            save.setTextColor(0xFFFFFFFF);
             setEnabled(root, !model.busy);
-            more.setEnabled(!model.busy && !model.loadingPosts && !model.exhausted);
+            previous.setEnabled(!model.busy && model.page > 0);
+            next.setEnabled(!model.busy && !model.loadingPosts
+                    && ((model.page + 1) * WorldCupCreateViewModel.PAGE_SIZE < model.posts.size()
+                        || !model.exhausted));
         });
         model.saveError.observe(getViewLifecycleOwner(), error -> {
             if (error == null) return;
@@ -156,6 +186,15 @@ public class WorldCupCreateFragment extends Fragment {
         }, calendar.get(Calendar.YEAR), calendar.get(Calendar.MONTH), calendar.get(Calendar.DAY_OF_MONTH)).show();
     }
     private String format(Date date) { return new SimpleDateFormat("yyyy.MM.dd HH:mm", Locale.KOREA).format(date); }
+    private int dp(int value) { return Math.round(value * getResources().getDisplayMetrics().density); }
+    private void backIcon(LinearLayout root) {
+        TextView back = new TextView(requireContext());
+        back.setText("‹"); back.setTextSize(32); back.setTextColor(0xFF4169E1);
+        back.setGravity(android.view.Gravity.CENTER);
+        back.setContentDescription("뒤로가기");
+        root.addView(back, new LinearLayout.LayoutParams(dp(48), dp(48)));
+        back.setOnClickListener(v -> NavHostFragment.findNavController(this).popBackStack());
+    }
     private TextView label(LinearLayout parent, String text, int size) {
         TextView view = new TextView(requireContext()); view.setText(text); view.setTextSize(size); view.setTextColor(0xFF202844);
         view.setPadding(0, 20, 0, 12); parent.addView(view); return view;

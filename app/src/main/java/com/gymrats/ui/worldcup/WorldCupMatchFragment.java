@@ -103,10 +103,6 @@ public class WorldCupMatchFragment extends Fragment {
         binding.btnSelectRight.setEnabled(false);
         binding.btnRetryCandidates.setVisibility(View.GONE);
 
-        if (java.util.Arrays.asList(WorldCupCatalog.ARCHIVE_IDS).contains(cupId)) {
-            restoreRound(WorldCupCatalog.demoCandidates(cupId));
-            return;
-        }
         FirebaseFirestore db = FirebaseFirestore.getInstance();
         if (!WorldCupCatalog.CURRENT.equals(cupId)) {
             db.collection(WorldCupRepository.COLLECTION).document(cupId)
@@ -224,13 +220,12 @@ public class WorldCupMatchFragment extends Fragment {
 
         binding.tvLeftCandidateTitle.setText(leftCandidate.title);
         binding.tvRightCandidateTitle.setText(rightCandidate.title);
-        videos.bind(leftCandidate, rightCandidate, java.util.Arrays.asList(WorldCupCatalog.ARCHIVE_IDS).contains(cupId));
+        videos.bind(leftCandidate, rightCandidate, false);
     }
 
     private void selectCandidate(int side) {
         if (currentRound.size() < 2) return;
-        if (WorldCupCatalog.CURRENT.equals(cupId)
-                || java.util.Arrays.asList(WorldCupCatalog.ARCHIVE_IDS).contains(cupId)) {
+        if (WorldCupCatalog.CURRENT.equals(cupId)) {
             finishSelection(side); return;
         }
         binding.btnSelectLeft.setEnabled(false); binding.btnSelectRight.setEnabled(false);

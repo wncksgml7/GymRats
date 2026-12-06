@@ -123,6 +123,8 @@ public class WorldCupRankingFragment extends Fragment {
     private final class RankingAdapter extends RecyclerView.Adapter<RankingAdapter.Holder> {
         @NonNull @Override public Holder onCreateViewHolder(@NonNull ViewGroup parent, int type) {
             LinearLayout root = new LinearLayout(requireContext()); root.setGravity(Gravity.CENTER_VERTICAL);
+            root.setLayoutParams(new RecyclerView.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             root.setPadding(dp(12), dp(12), dp(12), dp(12)); root.setBackgroundColor(0xFFFFFFFF);
             TextView rank = new TextView(requireContext()); rank.setTextSize(19); rank.setGravity(Gravity.CENTER);
             root.addView(rank, new LinearLayout.LayoutParams(dp(36), dp(72)));

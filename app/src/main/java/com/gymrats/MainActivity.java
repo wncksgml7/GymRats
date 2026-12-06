@@ -3,7 +3,8 @@ package com.gymrats;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
-import android.widget.Button;
+import android.widget.TextView;
+import android.graphics.Typeface;
 
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
@@ -71,10 +72,10 @@ public class MainActivity extends AppCompatActivity {
         // Community 상단 탭
         View communityTabs = findViewById(R.id.communityTabs);
 
-        Button btnExerciseFeed =
+        TextView btnExerciseFeed =
                 findViewById(R.id.btnExerciseFeed);
 
-        Button btnWorldCup =
+        TextView btnWorldCup =
                 findViewById(R.id.btnWorldCup);
 
         // 현재 화면에 따라 상단 탭 표시 여부 결정
@@ -111,6 +112,14 @@ public class MainActivity extends AppCompatActivity {
                     btnWorldCup.setEnabled(
                             currentId != R.id.worldCupFragment
                     );
+                    boolean exerciseSelected = currentId == R.id.communityFragment;
+                    boolean cupSelected = currentId == R.id.worldCupFragment;
+                    btnExerciseFeed.setTextColor(exerciseSelected ? 0xFF4169E1 : 0xFF9299A6);
+                    btnWorldCup.setTextColor(cupSelected ? 0xFF4169E1 : 0xFF9299A6);
+                    btnExerciseFeed.setTypeface(null, exerciseSelected ? Typeface.BOLD : Typeface.NORMAL);
+                    btnWorldCup.setTypeface(null, cupSelected ? Typeface.BOLD : Typeface.NORMAL);
+                    findViewById(R.id.indicatorExerciseFeed).setBackgroundColor(exerciseSelected ? 0xFF4169E1 : 0xFFE7EAF0);
+                    findViewById(R.id.indicatorWorldCup).setBackgroundColor(cupSelected ? 0xFF4169E1 : 0xFFE7EAF0);
                     boolean hideBottomNavigation =
                             currentId == R.id.postCreateFragment ||
                                     currentId == R.id.reviewCreateFragment ||
@@ -142,12 +151,6 @@ public class MainActivity extends AppCompatActivity {
                     false
             );
         });
-    }
-
-    @Override protected void onResume() {
-        super.onResume();
-        if (FirebaseAuth.getInstance().getCurrentUser() != null)
-            com.gymrats.ui.profile.PointRepository.dailyLogin();
     }
 
     private void setWorldCupFullscreen(boolean fullscreen) {
