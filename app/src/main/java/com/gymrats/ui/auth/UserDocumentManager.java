@@ -14,6 +14,10 @@ public final class UserDocumentManager {
     }
 
     public static Task<Void> createIfMissing(String uid) {
+        return createIfMissing(uid, null);
+    }
+
+    public static Task<Void> createIfMissing(String uid, String nickname) {
         FirebaseFirestore db = FirebaseFirestore.getInstance();
 
         DocumentReference userRef =
@@ -31,7 +35,7 @@ public final class UserDocumentManager {
 
             if (!userSnapshot.exists()) {
                 // 신규 회원의 비공개 정보 초기화
-                user.put("nickname", "");
+                user.put("nickname", nickname == null ? "" : nickname);
                 user.put("bio", "");
                 user.put("profileImagePath", null);
                 user.put("points", 0L);
@@ -40,6 +44,9 @@ public final class UserDocumentManager {
                 user.put("postCount", 0L);
 
                 transaction.set(userRef, user);
+            } else if (nickname != null && (userSnapshot.getString("nickname") == null
+                    || userSnapshot.getString("nickname").trim().isEmpty())) {
+                transaction.update(userRef, "nickname", nickname);
             }
 
             if (!profileSnapshot.exists()) {
@@ -51,7 +58,9 @@ public final class UserDocumentManager {
                 profile.put(
                         "nickname",
                         userSnapshot.exists()
-                                ? userSnapshot.getString("nickname")
+                                ? nickname != null && (userSnapshot.getString("nickname") == null
+                                        || userSnapshot.getString("nickname").trim().isEmpty())
+                                        ? nickname : userSnapshot.getString("nickname")
                                 : user.get("nickname")
                 );
 
@@ -70,6 +79,15 @@ public final class UserDocumentManager {
                 );
 
                 transaction.set(profileRef, profile);
+            } else {
+                String privateNickname = userSnapshot.exists()
+                        ? userSnapshot.getString("nickname") : nickname;
+                if ((privateNickname == null || privateNickname.trim().isEmpty()) && nickname != null)
+                    privateNickname = nickname;
+                if (privateNickname != null && !privateNickname.trim().isEmpty()
+                        && !privateNickname.equals(profileSnapshot.getString("nickname"))) {
+                    transaction.update(profileRef, "nickname", privateNickname);
+                }
             }
 
             return null;

@@ -2,7 +2,6 @@ package com.gymrats.ui.worldcup;
 
 import android.os.Bundle;
 import android.view.View;
-import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
@@ -21,9 +20,12 @@ public class WorldCupResultFragment extends Fragment {
         String title = args.getString("cupTitle");
         binding.tvCupTitle.setText(title == null || title.trim().isEmpty() ? WorldCupCatalog.title(cupId) : title);
         binding.btnBackResult.setOnClickListener(v -> NavHostFragment.findNavController(this).popBackStack());
-        binding.btnViewRanking.setOnClickListener(v ->
-                Toast.makeText(requireContext(), "랭킹 화면은 준비 중입니다.", Toast.LENGTH_SHORT).show());
+        binding.btnViewRanking.setOnClickListener(v -> {
+            Bundle ranking = new Bundle(); ranking.putString("cupId", cupId);
+            NavHostFragment.findNavController(this).navigate(R.id.worldCupRankingFragment, ranking);
+        });
         boolean demo = java.util.Arrays.asList(WorldCupCatalog.ARCHIVE_IDS).contains(cupId);
+        if (demo || WorldCupCatalog.CURRENT.equals(cupId)) binding.btnViewRanking.setVisibility(View.GONE);
         WorldCupCandidate winner = new WorldCupCandidate(winnerId, args.getString("winnerTitle", "우승 후보"),
                 args.getString("winnerThumbnail"), args.getString("winnerVideoPath"));
         video = new CupVideoPlayback(requireActivity().getApplication(), binding.winnerPlayer, binding.winnerPoster,

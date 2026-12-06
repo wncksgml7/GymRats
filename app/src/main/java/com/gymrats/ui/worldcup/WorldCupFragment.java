@@ -22,6 +22,7 @@ public class WorldCupFragment extends Fragment {
     private int dp(int value) { return Math.round(value * getResources().getDisplayMetrics().density); }
     private com.google.firebase.firestore.ListenerRegistration cupsListener;
     private boolean operator;
+    private final java.util.Set<String> rewardRetries = new java.util.HashSet<>();
     private java.util.List<com.google.firebase.firestore.DocumentSnapshot> cups = new java.util.ArrayList<>();
     private String loadError;
     private boolean loaded;
@@ -35,6 +36,7 @@ public class WorldCupFragment extends Fragment {
 
     @Override public void onViewCreated(@NonNull View view, @Nullable Bundle state) {
         operator = false; loaded = false; loadError = null;
+        rewardRetries.clear();
         render(view);
         WorldCupRepository.isOperator().addOnSuccessListener(allowed -> {
             if (getView() != view) return;
@@ -137,11 +139,20 @@ public class WorldCupFragment extends Fragment {
         text(card, format.format(new java.util.Date(time(cup, "startAt"))) + " ~ "
                 + format.format(new java.util.Date(time(cup, "endAt"))), 13, false);
         if (!upcoming) {
-            text(card, WorldCupRepository.ended(cup, now) ? "종료 · 다시 플레이" : candidates.size() + "강 · 진행 중", 14, false);
+            boolean ended = "ENDED".equals(cup.getString("competitionStatus"));
+            if (ended && operator && rewardRetries.add(cup.getId()))
+                WorldCupStore.finalizeCup(cup.getId());
+            text(card, ended ? "종료 · 다시 플레이" : candidates.size() + "강 · 진행 중", 14, false);
+            if (ended) text(card, "다시 플레이해도 공식 랭킹에는 반영되지 않습니다.", 13, false);
             String winner = requireContext().getSharedPreferences("world_cup", Context.MODE_PRIVATE)
                     .getString("winner_" + cup.getId(), "");
             if (!winner.isEmpty()) text(card, "내 우승작  " + winner, 14, false);
             playButton(card, cup.getId());
+            button(card, ended ? "최종 랭킹 보기" : "전체 랭킹 보기", () -> {
+                Bundle args = new Bundle(); args.putString("cupId", cup.getId());
+                NavHostFragment.findNavController(this).navigate(R.id.worldCupRankingFragment, args);
+            });
+            if (operator && !ended) button(card, "월드컵 종료", () -> confirmEnd(cup.getId()));
         } else if ("recruiting".equals(cup.getString("status"))) {
             text(card, WorldCupRepository.recruiting(cup, now) ? "후보 모집 중 · 운영자 선정 후 대진 공개" : "모집 마감 · 대진 확정 대기", 14, false);
             if (WorldCupRepository.recruiting(cup, now)) button(card, "운동법 등록하고 참가 신청", () -> {
@@ -152,7 +163,13 @@ public class WorldCupFragment extends Fragment {
                 Bundle args = new Bundle(); args.putString("cupId", cup.getId());
                 NavHostFragment.findNavController(this).navigate(R.id.worldCupCreateFragment, args);
             });
-        } else text(card, "대진 확정 · 시작 시각부터 플레이 가능", 14, false);
+        } else {
+            text(card, "대진 확정 · 시작 시각부터 플레이 가능", 14, false);
+            button(card, "전체 랭킹 보기", () -> {
+                Bundle args = new Bundle(); args.putString("cupId", cup.getId());
+                NavHostFragment.findNavController(this).navigate(R.id.worldCupRankingFragment, args);
+            });
+        }
     }
     @Override public void onDestroyView() {
         if (cupsListener != null) { cupsListener.remove(); cupsListener = null; }
@@ -170,6 +187,31 @@ public class WorldCupFragment extends Fragment {
     private void play(String id) {
         Bundle args = new Bundle(); args.putString("cupId", id);
         NavHostFragment.findNavController(this).navigate(R.id.worldCupMatchFragment, args);
+    }
+    private void confirmEnd(String cupId) {
+        String message = "월드컵을 종료하면 현재 랭킹이 최종 순위로 확정되며, 1~3위 후보의 소유자에게 순위에 따른 포인트가 지급됩니다.\n\n"
+                + "종료 이후에도 사용자는 월드컵을 플레이하거나 댓글을 작성할 수 있지만, 새로운 플레이 결과는 랭킹에 반영되지 않습니다.\n\n"
+                + "종료된 월드컵은 다시 진행 중 상태로 변경할 수 없습니다.";
+        AlertDialog dialog = new AlertDialog.Builder(requireContext())
+                .setTitle("월드컵을 종료하시겠습니까?").setMessage(message)
+                .setNegativeButton("취소", null).setPositiveButton("종료하기", null).create();
+        dialog.setOnShowListener(unused -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setEnabled(false);
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setText("처리 중…");
+            WorldCupStore.finalizeCup(cupId).addOnCompleteListener(task -> {
+                if (!isAdded()) return;
+                if (task.isSuccessful()) dialog.dismiss();
+                else {
+                    dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
+                    dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setEnabled(true);
+                    dialog.getButton(AlertDialog.BUTTON_POSITIVE).setText("종료하기");
+                    new AlertDialog.Builder(requireContext()).setMessage("종료하지 못했습니다. 다시 시도해주세요.")
+                            .setPositiveButton("확인", null).show();
+                }
+            });
+        }));
+        dialog.show();
     }
     private LinearLayout card(LinearLayout parent, boolean half) {
         LinearLayout card = new LinearLayout(requireContext()); card.setOrientation(LinearLayout.VERTICAL);

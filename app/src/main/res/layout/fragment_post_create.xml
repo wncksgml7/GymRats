@@ -63,7 +63,7 @@
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="운동 방법" android:textSize="16sp" android:textColor="@color/detail_title" android:fontFamily="@font/pretendard_semibold" android:includeFontPadding="false" />
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="*" android:textSize="14sp" android:textColor="@color/create_orange" android:fontFamily="@font/pretendard_semibold" android:includeFontPadding="false" android:layout_marginStart="4dp" />
                     </LinearLayout>
-                    <EditText android:id="@+id/editPostDescription" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="140dp" android:padding="12dp" android:background="@drawable/create_field_selector" android:textSize="14sp" android:textColor="@color/detail_title" android:textColorHint="@color/detail_secondary" android:fontFamily="@font/pretendard_regular" android:hint="운동 방법, 올바른 자세 및 주의사항을 작성해주세요." android:gravity="top|start" android:inputType="textMultiLine|textCapSentences" android:maxLength="3000" />
+                    <EditText android:id="@+id/editPostDescription" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="140dp" android:padding="12dp" android:background="@drawable/create_field_selector" android:textSize="14sp" android:textColor="@color/detail_title" android:textColorHint="@color/detail_secondary" android:fontFamily="@font/pretendard_regular" android:hint="운동 방법과 올바른 자세를 작성해주세요." android:gravity="top|start" android:inputType="textMultiLine|textCapSentences" android:maxLength="3000" />
                     <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="0 / 3000" android:textSize="12sp" android:textColor="@color/detail_secondary" android:fontFamily="@font/pretendard_regular" android:includeFontPadding="false" android:layout_marginTop="4dp" android:gravity="end" android:id="@+id/textDescriptionCount" />
                 </LinearLayout>
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="20dp">
@@ -80,7 +80,7 @@
                         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone" android:id="@+id/listBodyChoice" />
                     </LinearLayout>
                 </LinearLayout>
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="20dp">
+                <LinearLayout android:id="@+id/createDetailSection" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="20dp" android:visibility="gone">
                     <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="상세 부위 (선택)" android:textSize="16sp" android:textColor="@color/detail_title" android:fontFamily="@font/pretendard_semibold" android:layout_marginBottom="8dp" />
                     <LinearLayout android:id="@+id/createDetailChoices" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
                 </LinearLayout>
@@ -99,12 +99,15 @@
                     </LinearLayout>
                 </LinearLayout>
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="20dp">
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginBottom="8dp">
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="주의사항" android:textSize="16sp" android:textColor="@color/detail_title" android:fontFamily="@font/pretendard_semibold" android:includeFontPadding="false" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="*" android:textSize="14sp" android:textColor="@color/create_orange" android:fontFamily="@font/pretendard_semibold" android:includeFontPadding="false" android:layout_marginStart="4dp" />
+                    </LinearLayout>
+                    <EditText android:id="@+id/editPostPrecaution" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:padding="12dp" android:background="@drawable/create_field_selector" android:textSize="14sp" android:textColor="@color/detail_title" android:textColorHint="@color/detail_secondary" android:fontFamily="@font/pretendard_regular" android:hint="운동할 때 주의할 점을 알려주세요." android:minLines="3" android:maxLength="1000" android:inputType="textMultiLine|textCapSentences" />
+                </LinearLayout>
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="20dp">
                     <Button android:id="@+id/btnMoreOptions" android:layout_width="wrap_content" android:layout_height="48dp" android:background="?attr/selectableItemBackground" android:text="추가 설정" android:textColor="@color/detail_primary" android:textAllCaps="false" />
                     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone" android:id="@+id/moreOptions">
-                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginBottom="8dp">
-                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="주의사항" android:textSize="16sp" android:textColor="@color/detail_title" android:fontFamily="@font/pretendard_semibold" android:includeFontPadding="false" />
-                        </LinearLayout>
-                        <EditText android:id="@+id/editPostPrecaution" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:padding="12dp" android:background="@drawable/create_field_selector" android:textSize="14sp" android:textColor="@color/detail_title" android:textColorHint="@color/detail_secondary" android:fontFamily="@font/pretendard_regular" android:hint="운동할 때 주의할 점을 알려주세요." android:minLines="3" android:maxLength="1000" android:inputType="textMultiLine|textCapSentences" />
                         <CheckBox android:id="@+id/checkJoinWorldCup" android:layout_width="match_parent" android:layout_height="48dp" android:text="월드컵 후보로 참가 신청 (선택)" />
                         <Spinner android:id="@+id/spinnerWorldCup" android:layout_width="match_parent" android:layout_height="48dp" />
                     </LinearLayout>

@@ -37,9 +37,8 @@ public final class WorldCupRepository {
                 && start.toDate().getTime() > now;
     }
     public static boolean ended(DocumentSnapshot cup, long now) {
-        Timestamp end = cup.getTimestamp("endAt");
-        return "published".equals(cup.getString("status")) && end != null
-                && end.toDate().getTime() <= now;
+        return "published".equals(cup.getString("status"))
+                && "ENDED".equals(cup.getString("competitionStatus"));
     }
     public static List<WorldCupCandidate> candidates(DocumentSnapshot cup) {
         List<WorldCupCandidate> result = new ArrayList<>();
@@ -85,6 +84,7 @@ public final class WorldCupRepository {
                 }
                 Map<String, Object> candidate = new HashMap<>();
                 candidate.put("postId", postId); candidate.put("title", postTitle);
+                candidate.put("authorId", post.getString("authorId"));
                 candidate.put("thumbnailPath", post.getString("thumbnailPath"));
                 candidate.put("videoPath", post.getString("videoPath")); frozen.add(candidate);
             }

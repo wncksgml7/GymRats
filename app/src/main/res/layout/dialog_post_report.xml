@@ -113,7 +113,7 @@
             style="@style/PostReportAction"
             android:layout_marginStart="8dp"
             android:text="신고하기"
-            android:textColor="@color/detail_action" />
+            android:textColor="@color/detail_like" />
     </LinearLayout>
     </LinearLayout>
 </ScrollView>

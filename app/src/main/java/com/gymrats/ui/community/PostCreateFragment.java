@@ -66,9 +66,16 @@ public class PostCreateFragment extends Fragment {
     private PostCreateChoice bodyChoice, equipmentChoice;
 
     private void setupDetailChoices(View root) {
+        View section = root.findViewById(R.id.createDetailSection);
         android.widget.LinearLayout container = root.findViewById(R.id.createDetailChoices);
         container.removeAllViews();
+        boolean hasBody = false;
         for (int group = 0; group < ExerciseFilters.BODY_NAMES.length; group++) {
+            if (!bodySelected[group]) {
+                for (String id : ExerciseFilters.DETAIL_IDS[group]) detailSelected.remove(id);
+                continue;
+            }
+            hasBody = true;
             TextView heading = new TextView(requireContext());
             heading.setText(ExerciseFilters.BODY_NAMES[group]);
             heading.setTextColor(0xff9298A3);
@@ -91,6 +98,7 @@ public class PostCreateFragment extends Fragment {
                 container.addView(choice);
             }
         }
+        section.setVisibility(hasBody ? View.VISIBLE : View.GONE);
     }
 
     public PostCreateFragment() {
@@ -131,6 +139,12 @@ public class PostCreateFragment extends Fragment {
         });
         androidx.core.view.ViewCompat.requestApplyInsets(view);
         EditText description = view.findViewById(R.id.editPostDescription);
+        EditText precaution = view.findViewById(R.id.editPostPrecaution);
+        precaution.addTextChangedListener(new android.text.TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+            public void onTextChanged(CharSequence s, int start, int before, int count) { updateSubmit(view); }
+            public void afterTextChanged(android.text.Editable s) { }
+        });
         TextView counter = view.findViewById(R.id.textDescriptionCount);
         description.addTextChangedListener(new android.text.TextWatcher() {
             public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
@@ -158,7 +172,10 @@ public class PostCreateFragment extends Fragment {
         });
         bodyChoice = new PostCreateChoice(view,R.id.containerBodyChoice,R.id.headerBodyChoice,
                 R.id.listBodyChoice,R.id.imageBodyChevron,R.id.textBodyChoice,R.id.textBodyCount,
-                "타겟 부위 선택하기",BODY_NAMES,bodySelected,()->updateSubmit(view));
+                "타겟 부위 선택하기",BODY_NAMES,bodySelected,()->{
+                    setupDetailChoices(view);
+                    updateSubmit(view);
+                });
         equipmentChoice = new PostCreateChoice(view,R.id.containerEquipmentChoice,R.id.headerEquipmentChoice,
                 R.id.listEquipmentChoice,R.id.imageEquipmentChevron,R.id.textEquipmentChoice,R.id.textEquipmentCount,
                 "필요 기구 선택하기",EQUIPMENT_NAMES,equipmentSelected,()->updateSubmit(view));
@@ -262,13 +279,15 @@ public class PostCreateFragment extends Fragment {
         TextView submit=view.findViewById(R.id.btnSubmitPost);
         EditText title=view.findViewById(R.id.editPostTitle);
         EditText description=view.findViewById(R.id.editPostDescription);
+        EditText precaution=view.findViewById(R.id.editPostPrecaution);
         boolean body=false,equipment=false;
         for(boolean item:bodySelected) body |= item;
         for(boolean item:equipmentSelected) equipment |= item;
         submit.setEnabled(!uploadModel.busy && !uploadModel.extracting && !checkingApplication
                 && uploadModel.videoUri != null && uploadModel.thumbnail != null
                 && !title.getText().toString().trim().isEmpty()
-                && !description.getText().toString().trim().isEmpty() && body && equipment);
+                && !description.getText().toString().trim().isEmpty()
+                && !precaution.getText().toString().trim().isEmpty() && body && equipment);
         submit.setText(uploadModel.busy || uploadModel.extracting ? "처리 중…" : "등록");
     }
     // 다음 단계의 Firestore 저장 코드에서 사용할 선택값
@@ -357,6 +376,12 @@ public class PostCreateFragment extends Fragment {
         if (description.isEmpty()) {
             descriptionInput.setError("운동 설명을 입력해주세요.");
             descriptionInput.requestFocus();
+            return;
+        }
+
+        if (precaution.isEmpty()) {
+            precautionInput.setError("주의사항을 입력해주세요.");
+            precautionInput.requestFocus();
             return;
         }
 
