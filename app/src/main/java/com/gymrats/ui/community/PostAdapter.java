@@ -72,8 +72,6 @@ public class PostAdapter
 
         holder.title.setText(title == null ? "" : title);
         holder.bodyPart.setText(getBodyPartName(bodyPartId));
-        String videoPath = post.getString("videoPath");
-        holder.play.setVisibility(videoPath == null || videoPath.isEmpty() ? View.GONE : View.VISIBLE);
 
         // 집계값이 없는 기존 문서도 기본값으로 표시
         Long likeCount = post.getLong("likeCount");
@@ -146,7 +144,6 @@ public class PostAdapter
         final TextView comments;
         final TextView rating;
         final ImageView thumbnail;
-        final ImageView play;
 
         PostViewHolder(@NonNull View itemView) {
             super(itemView);
@@ -157,7 +154,6 @@ public class PostAdapter
             comments = itemView.findViewById(R.id.textPostComments);
             rating = itemView.findViewById(R.id.textPostRating);
             thumbnail = itemView.findViewById(R.id.imagePostThumbnail);
-            play = itemView.findViewById(R.id.imagePostPlay);
         }
     }
     // 클릭한 게시글 ID를 Fragment에 전달

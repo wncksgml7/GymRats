@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="GymRatsPostPopupTheme" parent="ThemeOverlay.AppCompat.Light">
+        <item name="popupMenuStyle">@style/GymRatsPostPopupMenu</item>
+        <item name="colorControlHighlight">#EDF2FF</item>
+    </style>
+    <style name="GymRatsPostPopupMenu" parent="Widget.AppCompat.PopupMenu">
+        <item name="android:popupBackground">@drawable/bg_post_popup_white</item>
+    </style>
+</resources>

@@ -50,45 +50,19 @@
             android:orientation="vertical"
             android:padding="16dp">
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
-                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="NEWS" android:textStyle="bold" android:textSize="22sp" android:textColor="#354285" />
-                <Button android:id="@+id/btnAllNews" android:layout_width="wrap_content" android:layout_height="48dp" android:text="전체 보기 ›" android:contentDescription="전체 공지사항 보기" />
+                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="NEWS" android:textStyle="bold" android:textSize="22sp" android:textColor="#4169E1" />
+                <Button android:id="@+id/btnAllNews" android:layout_width="wrap_content" android:layout_height="48dp" android:text="전체 보기 ›" android:backgroundTint="#4169E1" android:textColor="#FFFFFF" android:contentDescription="전체 공지사항 보기" />
             </LinearLayout>
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="12dp" android:text="GymRats의 새로운 소식" android:textSize="13sp" android:textColor="#657087" />
             <LinearLayout android:id="@+id/homeNewsRows" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
         </LinearLayout>
 
-        <!-- 공식 운동 가이드 -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="22dp"
-            android:text="공식 운동 가이드"
-            android:textColor="#171717"
-            android:textSize="21sp"
-            android:textStyle="bold" />
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="5dp"
-            android:text="운동할 부위를 선택해보세요."
-            android:textColor="#888888"
-            android:textSize="14sp" />
-
-        <GridLayout
+        <LinearLayout
+            android:id="@+id/dailyMissionContainer"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="18dp"
-            android:columnCount="3"
-            android:rowCount="2"
-            android:useDefaultMargins="true">
-
-            <TextView style="@style/HomeGuideTile" android:text="가슴" />
-            <TextView style="@style/HomeGuideTile" android:text="등" />
-            <TextView style="@style/HomeGuideTile" android:text="하체" />
-            <TextView style="@style/HomeGuideTile" android:text="어깨" />
-            <TextView style="@style/HomeGuideTile" android:text="팔" />
-            <TextView style="@style/HomeGuideTile" android:text="복근" />
-        </GridLayout>
+            android:layout_marginTop="22dp"
+            android:orientation="vertical" />
 
         <!-- 위젯 구분선 -->
         <TextView

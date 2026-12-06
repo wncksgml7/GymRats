@@ -64,28 +64,37 @@ public class WorldCupFragment extends Fragment {
             button(content, "‹ 돌아가기", () -> NavHostFragment.findNavController(this).popBackStack());
             text(content, "지난 월드컵", 28, true);
             text(content, "종료된 대진도 다시 플레이할 수 있어요.", 14, false);
+            boolean hasEnded = false;
             for (com.google.firebase.firestore.DocumentSnapshot cup : cups)
-                if (WorldCupRepository.ended(cup, now)) serverCard(content, cup, false);
-            text(content, "지난 결과 예시", 20, true);
-            LinearLayout row = new LinearLayout(requireContext()); content.addView(row);
-            for (String id : WorldCupCatalog.ARCHIVE_IDS) {
-                LinearLayout card = card(row, true); thumbnail(card);
-                text(card, "종료 · 예시", 12, false);
-                text(card, WorldCupCatalog.title(id), 18, true);
-                String winner = WorldCupCatalog.demoCandidates(id).get(0).title;
-                text(card, "우승  " + winner, 14, false);
-                button(card, "결과 보기", () -> new AlertDialog.Builder(requireContext())
-                        .setTitle("지난 결과 · 예시")
-                        .setMessage("1위  " + winner + "\n2위  " + WorldCupCatalog.demoCandidates(id).get(1).title
-                                + "\n3위  " + WorldCupCatalog.demoCandidates(id).get(2).title)
-                        .setPositiveButton("확인", null).show());
-                playButton(card, id);
-            }
+                if (WorldCupRepository.ended(cup, now)) {
+                    serverCard(content, cup, false);
+                    hasEnded = true;
+                }
+            if (loaded && loadError == null && !hasEnded)
+                text(content, "종료된 월드컵이 없습니다.", 16, false);
             if (loadError != null) text(content, loadError, 14, false);
             return;
         }
-        text(content, "운동 이상형 월드컵", 28, true);
-        text(content, "당신의 한 표로 최고의 운동법을 골라보세요", 14, false);
+        LinearLayout heading = new LinearLayout(requireContext());
+        heading.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        content.addView(heading, new LinearLayout.LayoutParams(-1, -2));
+        TextView title = new TextView(requireContext());
+        title.setText("운동 이상형 월드컵");
+        title.setTextSize(22);
+        title.setTextColor(0xFF20242C);
+        title.setTypeface(null, Typeface.BOLD);
+        heading.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
+        if (operator) {
+            TextView add = new TextView(requireContext());
+            add.setText("+");
+            add.setTextSize(32);
+            add.setTextColor(0xFF4169E1);
+            add.setGravity(android.view.Gravity.CENTER);
+            add.setContentDescription("월드컵 만들기");
+            add.setOnClickListener(v -> NavHostFragment.findNavController(this)
+                    .navigate(R.id.worldCupCreateFragment));
+            heading.addView(add, new LinearLayout.LayoutParams(dp(48), dp(48)));
+        }
         if (!loaded) text(content, "월드컵 불러오는 중…", 14, false);
         if (loadError != null) {
             text(content, loadError, 14, false);
@@ -116,9 +125,13 @@ public class WorldCupFragment extends Fragment {
             }
         }
         if (loaded && loadError == null && !upcoming) text(content, "모집 중이거나 예정된 월드컵이 없습니다.", 14, false);
+        View archiveDivider = new View(requireContext());
+        archiveDivider.setBackgroundColor(0xFFDDE3EC);
+        LinearLayout.LayoutParams dividerParams = new LinearLayout.LayoutParams(-1, dp(1));
+        dividerParams.topMargin = dp(20);
+        dividerParams.bottomMargin = dp(12);
+        content.addView(archiveDivider, dividerParams);
         button(content, "지난 월드컵  ›", () -> NavHostFragment.findNavController(this).navigate(R.id.worldCupArchiveFragment));
-        if (operator) button(content, "＋ 월드컵 만들기", () ->
-                NavHostFragment.findNavController(this).navigate(R.id.worldCupCreateFragment));
     }
     private int countActiveBefore(com.google.firebase.firestore.DocumentSnapshot target, long now) {
         int count = 0;

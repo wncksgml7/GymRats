@@ -24,14 +24,13 @@ public class WorldCupResultFragment extends Fragment {
             Bundle ranking = new Bundle(); ranking.putString("cupId", cupId);
             NavHostFragment.findNavController(this).navigate(R.id.worldCupRankingFragment, ranking);
         });
-        boolean demo = java.util.Arrays.asList(WorldCupCatalog.ARCHIVE_IDS).contains(cupId);
-        if (demo || WorldCupCatalog.CURRENT.equals(cupId)) binding.btnViewRanking.setVisibility(View.GONE);
+        if (WorldCupCatalog.CURRENT.equals(cupId)) binding.btnViewRanking.setVisibility(View.GONE);
         WorldCupCandidate winner = new WorldCupCandidate(winnerId, args.getString("winnerTitle", "우승 후보"),
                 args.getString("winnerThumbnail"), args.getString("winnerVideoPath"));
         video = new CupVideoPlayback(requireActivity().getApplication(), binding.winnerPlayer, binding.winnerPoster,
                 binding.btnPlayWinner, binding.winnerVideoStatus);
-        video.bind(winner, winner, demo || winnerId.isEmpty());
-        boolean commentsSupported = !demo && !WorldCupCatalog.CURRENT.equals(cupId) && !winnerId.isEmpty()
+        video.bind(winner, winner, winnerId.isEmpty());
+        boolean commentsSupported = !WorldCupCatalog.CURRENT.equals(cupId) && !winnerId.isEmpty()
                 && !cupId.isEmpty() && !cupId.contains("/");
         new WorldCupComments(this, view, cupId, winnerId, commentsSupported);
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(view, (v, insets) -> {

@@ -80,10 +80,11 @@ final class PostReports {
                 if (deletePost) changes.put("status", "deleted");
                 tx.update(post, changes);
                 String result = deletePost ? "게시글이 신고 검토 후 삭제되었습니다." : "게시글에 대한 신고를 검토하고 유지하기로 결정했습니다.";
-                if (authorId != null) notification(tx, authorId, postId, result + " 사유: " + note);
+                if (authorId != null && !uid.equals(authorId))
+                    notification(tx, authorId, postId, result + " 사유: " + note);
                 for (DocumentSnapshot report : listTask.getResult().getDocuments()) {
                     String reporter = report.getString("reporterId");
-                    if (reporter != null && !reporter.equals(authorId))
+                    if (reporter != null && !reporter.equals(authorId) && !uid.equals(reporter))
                         notification(tx, reporter, postId, result + " 사유: " + note);
                 }
                 return null;

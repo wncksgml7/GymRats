@@ -13,6 +13,7 @@ import java.util.Date;
 import java.util.List;
 
 public class WorldCupCreateViewModel extends ViewModel {
+    static final int PAGE_SIZE = 10;
     final String newId = FirebaseFirestore.getInstance().collection(WorldCupRepository.COLLECTION).document().getId();
     final List<DocumentSnapshot> posts = new ArrayList<>();
     final ArrayList<String> selected = new ArrayList<>();
@@ -27,6 +28,7 @@ public class WorldCupCreateViewModel extends ViewModel {
         }
     };
     String title = "", message = "", editId;
+    int page;
     Date start = new Date(), end;
     boolean busy, loadingPosts, exhausted, initialized, publish = true;
     DocumentSnapshot cursor;
@@ -34,7 +36,8 @@ public class WorldCupCreateViewModel extends ViewModel {
         Calendar calendar = Calendar.getInstance(); calendar.add(Calendar.DAY_OF_YEAR, 7); end = calendar.getTime();
     }
     void notifyChanged() { changed.setValue(changed.getValue() + 1); }
-    void loadMore() {
+    void loadMore() { loadMore(false); }
+    void loadMore(boolean advancePage) {
         if (loadingPosts || exhausted) return;
         loadingPosts = true; message = "게시물 불러오는 중…"; notifyChanged();
         Query query = FirebaseFirestore.getInstance().collection("posts")
@@ -42,6 +45,7 @@ public class WorldCupCreateViewModel extends ViewModel {
         if (cursor != null) query = query.startAfter(cursor);
         query.get(Source.SERVER).addOnSuccessListener(snapshot -> {
             posts.addAll(snapshot.getDocuments());
+            if (advancePage && !snapshot.isEmpty()) page++;
             if (!snapshot.isEmpty()) cursor = snapshot.getDocuments().get(snapshot.size() - 1);
             exhausted = snapshot.size() < 30; loadingPosts = false;
             if (!busy) message = posts.isEmpty() ? "공개된 게시물이 없습니다." : ""; notifyChanged();
