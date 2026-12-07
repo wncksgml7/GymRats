@@ -38,6 +38,28 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.gymrats.ui.community.PostAdapter;
 import java.util.Collections;
 
+import android.annotation.SuppressLint;
+import android.text.InputFilter;
+import android.view.LayoutInflater;
+import android.widget.EditText;
+import androidx.appcompat.app.AlertDialog;
+import com.google.android.gms.tasks.Task;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.textfield.TextInputLayout;
+import java.util.function.Consumer;
+
+import android.graphics.Bitmap;
+import android.graphics.drawable.Drawable;
+import android.net.Uri;
+import android.util.Log;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.PickVisualMediaRequest;
+import androidx.activity.result.contract.ActivityResultContracts;
+import com.bumptech.glide.Glide;
+import com.bumptech.glide.request.target.CustomTarget;
+import com.bumptech.glide.request.transition.Transition;
+import java.io.ByteArrayOutputStream;
+
 public class MyPageFragment extends Fragment {
 
     private static final int WEEKS = 12;
@@ -63,6 +85,18 @@ public class MyPageFragment extends Fragment {
     private BookmarkCollectionAdapter collectionsAdapter;
 
     private final TrophyRepository trophyRepository = new TrophyRepository();
+
+    private final ProfileEditor profileEditor = new ProfileEditor();
+    // 지금 화면에 표시 중인 값 (입력 창을 열 때 기본값으로 넣음)
+    private String currentNickname = "";
+    private String currentBio = "";
+
+    private String currentImagePath = null;
+    private boolean uploadingPhoto = false;
+
+    // 시스템 사진 선택기 (권한 요청 없이 사진 한 장 고르기)
+    private final ActivityResultLauncher<PickVisualMediaRequest> pickPhoto =
+            registerForActivityResult(new ActivityResultContracts.PickVisualMedia(), this::onPhotoPicked);
 
 
     // profileModules의 type → 화면의 카드 
@@ -96,6 +130,13 @@ public class MyPageFragment extends Fragment {
 
         view.findViewById(R.id.btnEditProfile).setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), ProfileCustomizeActivity.class)));
+
+
+        // 닉네임·소개를 누르면 바로 변경
+        tvNickname.setOnClickListener(v -> editNickname());
+        tvBio.setOnClickListener(v -> editBio());
+        view.findViewById(R.id.ivProfile).setOnClickListener(v -> choosePhoto());
+
 
         // 아직 미구현인 것들은 준비중으로 표시
         View.OnClickListener notReady = v ->
@@ -324,12 +365,124 @@ public class MyPageFragment extends Fragment {
     }
 
     private void bindProfile(DocumentSnapshot doc) {
-        ProfileImageLoader.show(requireView().findViewById(R.id.ivProfile), doc.getString("profileImagePath"));
-        tvNickname.setText(doc.getString("nickname"));
+        currentImagePath = doc.getString("profileImagePath");
+        ProfileImageLoader.show(requireView().findViewById(R.id.ivProfile), currentImagePath);
+        String nickname = doc.getString("nickname");
+        currentNickname = nickname == null ? "" : nickname;
+        tvNickname.setText(currentNickname.isEmpty() ? "닉네임을 정해 주세요" : currentNickname);
         String bio = doc.getString("bio");
-        tvBio.setText(bio == null || bio.isEmpty() ? "소개를 입력해 보세요" : bio);
+        currentBio = bio == null ? "" : bio;
+        tvBio.setText(currentBio.isEmpty() ? "소개를 입력해 보세요" : currentBio);
         tvFollowerCount.setText(formatCount(getLong(doc, "followerCount")));
         tvFollowingCount.setText(formatCount(getLong(doc, "followingCount")));
+    }
+
+
+    private void editNickname() {
+        showTextDialog("닉네임 변경", "닉네임 (" + ProfileEditor.NICKNAME_MIN + "~" + ProfileEditor.NICKNAME_MAX + "자)",
+                currentNickname, ProfileEditor.NICKNAME_MAX, profileEditor::updateNickname, saved -> {
+                    currentNickname = saved;
+                    tvNickname.setText(saved);
+                });
+    }
+
+    private void editBio() {
+        showTextDialog("한 줄 소개", "한 줄 소개 (비워도 됩니다)",
+                currentBio, ProfileEditor.BIO_MAX, profileEditor::updateBio, saved -> {
+                    currentBio = saved;
+                    tvBio.setText(saved.isEmpty() ? "소개를 입력해 보세요" : saved);
+                });
+    }
+
+    // 닉네임·소개 공용 입력 창: 저장이 끝날 때까지 닫지 않고, 실패하면 이유를 입력칸 아래에 표시
+    @SuppressLint("InflateParams")
+    private void showTextDialog(String title, String hint, String current, int maxLength,
+                                java.util.function.Function<String, Task<Void>> saver, Consumer<String> onSaved) {
+        View form = LayoutInflater.from(requireContext()).inflate(R.layout.dialog_edit_profile_text, null);
+        TextInputLayout layout = form.findViewById(R.id.inputProfileText);
+        EditText input = form.findViewById(R.id.editProfileText);
+        layout.setHint(hint);
+        layout.setCounterMaxLength(maxLength);
+        input.setFilters(new InputFilter[]{new InputFilter.LengthFilter(maxLength)});
+        input.setText(current);
+        input.setSelection(input.length());
+
+        AlertDialog dialog = new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(title)
+                .setView(form)
+                .setNegativeButton("취소", null)
+                // 잘못 입력했을 때 창이 닫히지 않도록 버튼 동작은 아래에서 직접 연결
+                .setPositiveButton("저장", null)
+                .create();
+
+        dialog.setOnShowListener(shown -> {
+            Button saveButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+            saveButton.setOnClickListener(v -> {
+                String text = input.getText() == null ? "" : input.getText().toString().trim();
+                layout.setError(null);
+                saveButton.setEnabled(false);
+                saver.apply(text).addOnCompleteListener(task -> {
+                    if (!isAdded()) return;
+                    if (task.isSuccessful()) {
+                        dialog.dismiss();
+                        onSaved.accept(text);
+                    } else {
+                        saveButton.setEnabled(true);
+                        Exception error = task.getException();
+                        layout.setError(error instanceof IllegalArgumentException
+                                ? error.getMessage() : "저장하지 못했습니다. 다시 시도해 주세요.");
+                    }
+                });
+            });
+        });
+        dialog.show();
+    }
+    private void choosePhoto() {
+        if (uploadingPhoto) return; // 올리는 중에는 다시 고르지 않음
+        pickPhoto.launch(new PickVisualMediaRequest.Builder()
+                .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE)
+                .build());
+    }
+
+    private void onPhotoPicked(@Nullable Uri uri) {
+        if (uri == null || getView() == null) return; // 고르지 않고 닫은 경우
+        uploadingPhoto = true;
+        Toast.makeText(requireContext(), "사진을 올리는 중...", Toast.LENGTH_SHORT).show();
+
+        // 원본은 너무 크니 512px 정사각형으로 줄여서 올림
+        Glide.with(this).asBitmap().load(uri).override(512, 512).centerCrop()
+                .into(new CustomTarget<Bitmap>() {
+                    @Override
+                    public void onResourceReady(@NonNull Bitmap bitmap, @Nullable Transition<? super Bitmap> transition) {
+                        ByteArrayOutputStream out = new ByteArrayOutputStream();
+                        bitmap.compress(Bitmap.CompressFormat.JPEG, 85, out);
+                        uploadPhoto(out.toByteArray());
+                    }
+
+                    @Override
+                    public void onLoadFailed(@Nullable Drawable errorDrawable) {
+                        uploadingPhoto = false;
+                        if (isAdded()) Toast.makeText(requireContext(), "사진을 불러오지 못했습니다.", Toast.LENGTH_SHORT).show();
+                    }
+
+                    @Override
+                    public void onLoadCleared(@Nullable Drawable placeholder) { }
+                });
+    }
+
+    private void uploadPhoto(byte[] jpeg) {
+        profileEditor.updatePhoto(jpeg, currentImagePath).addOnCompleteListener(task -> {
+            uploadingPhoto = false;
+            if (!isAdded() || getView() == null) return;
+            if (task.isSuccessful()) {
+                currentImagePath = task.getResult();
+                ProfileImageLoader.show(requireView().findViewById(R.id.ivProfile), currentImagePath);
+                Toast.makeText(requireContext(), "프로필 사진을 바꿨어요.", Toast.LENGTH_SHORT).show();
+            } else {
+                Log.w("ProfileEditor", "프로필 사진 변경 실패", task.getException());
+                Toast.makeText(requireContext(), "사진을 저장하지 못했습니다. 다시 시도해 주세요.", Toast.LENGTH_SHORT).show();
+            }
+        });
     }
 
     // 카드를 저장된 순서대로 다시 넣고, 꺼 둔 모듈은 숨깁
