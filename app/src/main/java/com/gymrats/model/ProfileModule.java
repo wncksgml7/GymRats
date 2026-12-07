@@ -117,7 +117,7 @@ public class ProfileModule {
     //화면에 보일 제목
     public static String titleOf(String type) {
         switch (type) {
-            case CONTRIBUTION: return "커뮤니티 기여 그래프";
+            case CONTRIBUTION: return "출석 달력";
             case TROPHIES: return "트로피 진열장";
             case MY_POSTS: return "내가 만든 운동법";
             case WORLDCUP: return "이상형 월드컵 기록";
@@ -129,7 +129,7 @@ public class ProfileModule {
     //화면에 보일 설명
     public static String descriptionOf(String type) {
         switch (type) {
-            case CONTRIBUTION: return "게시글, 후기, 댓글 기록";
+            case CONTRIBUTION: return "출석한 날 기록";
             case TROPHIES: return "받은 트로피";
             case MY_POSTS: return "대표 운동법과 평가 통계";
             case WORLDCUP: return "내 우승작과 참여 기록";
