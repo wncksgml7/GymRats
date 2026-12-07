@@ -18,7 +18,7 @@ import java.util.List;
 /** 로그인 없이 프로필 숫자와 팔로우 목록을 확인하는 디버그 전용 화면. */
 public class FollowListPreviewActivity extends AppCompatActivity {
     private static final List<String> FOLLOWERS = Arrays.asList("운동하는 민수", "러너 지수", "헬스 초보");
-    private static final List<String> FOLLOWING = Arrays.asList("코치 유진", "주말 러너");
+    private static final List<String> FOLLOWING = Arrays.asList("윤종", "주말 러너");
 
     @Override
     protected void onCreate(Bundle state) {
@@ -62,7 +62,32 @@ public class FollowListPreviewActivity extends AppCompatActivity {
             List<String> members = following ? FOLLOWING : FOLLOWERS;
             TextView summary = view.findViewById(R.id.tvFollowListSummary);
             summary.setText((following ? "팔로잉 " : "팔로워 ") + members.size() + "명");
-            showMembers(view, members);
+            showMembers(view, members, position -> {
+                Bundle args = new Bundle();
+                args.putString("nickname", members.get(position));
+                SampleProfileFragment profile = new SampleProfileFragment();
+                profile.setArguments(args);
+                getParentFragmentManager().beginTransaction()
+                        .replace(R.id.fragmentContainer, profile).addToBackStack(null).commit();
+            });
+        }
+    }
+
+    public static class SampleProfileFragment extends Fragment {
+        public SampleProfileFragment() {
+            super(R.layout.fragment_author_profile);
+        }
+
+        @Override
+        public void onViewCreated(@NonNull View view, @Nullable Bundle state) {
+            super.onViewCreated(view, state);
+            ((TextView) view.findViewById(R.id.textAuthorNickname))
+                    .setText(requireArguments().getString("nickname"));
+            ((TextView) view.findViewById(R.id.textAuthorFollowCounts)).setText("미리보기 프로필");
+            view.findViewById(R.id.moduleContainer).setVisibility(View.GONE);
+            view.findViewById(R.id.btnFollowAuthor).setVisibility(View.GONE);
+            view.findViewById(R.id.btnBack).setOnClickListener(v ->
+                    getParentFragmentManager().popBackStack());
         }
     }
 }

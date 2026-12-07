@@ -1,5 +1,6 @@
 package com.gymrats.ui.profile;
 
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.ArrayAdapter;
@@ -9,7 +10,7 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
-
+import androidx.navigation.fragment.NavHostFragment;
 
 import com.google.android.gms.tasks.Task;
 import com.google.android.gms.tasks.Tasks;
@@ -20,6 +21,7 @@ import com.gymrats.R;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.IntConsumer;
 
 public class FollowListFragment extends Fragment {
     public FollowListFragment() {
@@ -81,13 +83,18 @@ public class FollowListFragment extends Fragment {
                 String name = query.getResult().getString("nickname");
                 rows.add(name == null || name.trim().isEmpty() ? "닉네임 미설정" : name);
             }
-            showMembers(view, rows);
+            showMembers(view, rows, position -> {
+                Uri profile = Uri.parse("gymrats://author").buildUpon()
+                        .appendPath(ids.get(position)).build();
+                NavHostFragment.findNavController(this).navigate(profile);
+            });
         });
     }
 
-    void showMembers(View view, List<String> rows) {
+    void showMembers(View view, List<String> rows, IntConsumer openMember) {
         ListView list = view.findViewById(R.id.followListMembers);
         list.setAdapter(new ArrayAdapter<>(requireContext(), android.R.layout.simple_list_item_1, rows));
+        list.setOnItemClickListener((parent, row, position, id) -> openMember.accept(position));
         view.findViewById(R.id.followListState).setVisibility(View.GONE);
     }
 
