@@ -179,6 +179,7 @@ public class MyPageFragment extends Fragment {
         }
         var profileTask = db.collection("users").document(uid).get();
         var countTask = db.collection("posts").whereEqualTo("authorId", uid)
+                .whereEqualTo("status", "published")
                 .count().get(AggregateSource.SERVER);
         loadTimeout = () -> {
             if (getView() != view || request != loadRequest) return;
