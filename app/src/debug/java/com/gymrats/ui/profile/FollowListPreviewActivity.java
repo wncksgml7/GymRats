@@ -8,6 +8,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentContainerView;
 
 import com.gymrats.R;
 
@@ -22,9 +23,12 @@ public class FollowListPreviewActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        if (state == null) {
+        FragmentContainerView container = new FragmentContainerView(this);
+        container.setId(R.id.fragmentContainer);
+        setContentView(container);
+        if (getSupportFragmentManager().findFragmentById(R.id.fragmentContainer) == null) {
             getSupportFragmentManager().beginTransaction()
-                    .replace(android.R.id.content, new CountsFragment()).commit();
+                    .replace(R.id.fragmentContainer, new CountsFragment()).commitNow();
         }
     }
 
@@ -48,7 +52,7 @@ public class FollowListPreviewActivity extends AppCompatActivity {
             MembersFragment members = new MembersFragment();
             members.setArguments(args);
             getParentFragmentManager().beginTransaction()
-                    .replace(android.R.id.content, members).addToBackStack(null).commit();
+                    .replace(R.id.fragmentContainer, members).addToBackStack(null).commit();
         }
     }
 
