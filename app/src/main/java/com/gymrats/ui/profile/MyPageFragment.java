@@ -66,6 +66,13 @@ import android.graphics.drawable.LayerDrawable;
 import android.view.Gravity;
 import java.time.YearMonth;
 
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.RelativeSizeSpan;
+import com.google.firebase.Timestamp;
+import java.text.SimpleDateFormat;
+
 public class MyPageFragment extends Fragment {
 
     private static final int MONTHS = 6; // 최근 6개월까지 넘겨 볼 수 있음
@@ -94,6 +101,9 @@ public class MyPageFragment extends Fragment {
     private BookmarkCollectionAdapter collectionsAdapter;
 
     private final TrophyRepository trophyRepository = new TrophyRepository();
+
+    // 마지막으로 불러온 트로피 목록 (기록 보기 창에서 사용)
+    private List<DocumentSnapshot> trophies = Collections.emptyList();
 
     private final AttendanceRepository attendanceRepository = new AttendanceRepository();
 
@@ -142,7 +152,6 @@ public class MyPageFragment extends Fragment {
 
         moduleViews.put(ProfileModule.TROPHIES, view.findViewById(R.id.cardTrophies));
         moduleViews.put(ProfileModule.MY_POSTS, view.findViewById(R.id.cardMyPosts));
-        moduleViews.put(ProfileModule.WORLDCUP, view.findViewById(R.id.cardWorldcup));
         moduleViews.put(ProfileModule.COLLECTIONS, view.findViewById(R.id.cardCollections));
 
         view.findViewById(R.id.btnEditProfile).setOnClickListener(v ->
@@ -153,6 +162,7 @@ public class MyPageFragment extends Fragment {
         tvNickname.setOnClickListener(v -> editNickname());
         tvBio.setOnClickListener(v -> editBio());
         view.findViewById(R.id.ivProfile).setOnClickListener(v -> choosePhoto());
+        view.findViewById(R.id.btnTrophyHistory).setOnClickListener(v -> showTrophyHistory());
 
 
         // 아직 미구현인 것들은 준비중으로 표시
@@ -333,6 +343,7 @@ public class MyPageFragment extends Fragment {
         View counts = view.findViewById(R.id.layoutTrophyCounts);
         TextView empty = view.findViewById(R.id.tvTrophyEmpty);
         TextView badge = view.findViewById(R.id.tvTrophyBadge);
+        View history = view.findViewById(R.id.btnTrophyHistory);
         trophyRepository.syncAndLoad().addOnCompleteListener(task -> {
             if (!isAdded() || getView() != view || request != loadRequest) return;
             if (!task.isSuccessful()) {
@@ -340,6 +351,7 @@ public class MyPageFragment extends Fragment {
                 empty.setText("트로피를 불러오지 못했습니다.");
                 empty.setVisibility(View.VISIBLE);
                 badge.setVisibility(View.GONE);
+                history.setVisibility(View.GONE);
                 return;
             }
             List<DocumentSnapshot> all = task.getResult();
@@ -354,7 +366,53 @@ public class MyPageFragment extends Fragment {
             empty.setVisibility(all.isEmpty() ? View.VISIBLE : View.GONE);
             badge.setText("🏆 트로피 " + all.size() + "개");
             badge.setVisibility(all.isEmpty() ? View.GONE : View.VISIBLE);
+            trophies = all;
+            history.setVisibility(all.isEmpty() ? View.GONE : View.VISIBLE);
         });
+    }
+
+    // 수상 기록: 최신순, 줄을 누르면 출전했던 운동법 게시글로 이동
+    private void showTrophyHistory() {
+        List<DocumentSnapshot> list = trophies;
+        if (list.isEmpty()) return;
+        String[] medals = {"🏆", "🥇", "🥈", "🥉"};
+        SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy.MM.dd", Locale.KOREA);
+
+        CharSequence[] rows = new CharSequence[list.size()];
+        for (int i = 0; i < list.size(); i++) {
+            DocumentSnapshot trophy = list.get(i);
+            Long rank = trophy.getLong("rank");
+            int medal = rank == null || rank < 1 || rank > 3 ? 0 : rank.intValue();
+            String title = trophy.getString("title");
+            String rankLabel = trophy.getString("rankLabel");
+            String postTitle = trophy.getString("postTitle");
+            Timestamp wonAt = trophy.getTimestamp("wonAt");
+
+            // 첫 줄: 메달 · 순위 · 월드컵 제목
+            SpannableStringBuilder row = new SpannableStringBuilder();
+            row.append(medals[medal]).append(" ")
+                    .append(rankLabel == null ? "" : rankLabel).append(" · ")
+                    .append(title == null || title.isEmpty() ? "이상형 월드컵" : title);
+            // 둘째 줄(작은 회색): 출전 운동법 · 날짜
+            int detailStart = row.length();
+            row.append("\n").append(postTitle == null || postTitle.isEmpty() ? "출전 운동법" : postTitle);
+            if (wonAt != null) row.append(" · ").append(dateFormat.format(wonAt.toDate()));
+            row.setSpan(new RelativeSizeSpan(0.85f), detailStart, row.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            row.setSpan(new ForegroundColorSpan(Color.parseColor("#777777")), detailStart, row.length(),
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            rows[i] = row;
+        }
+
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle("수상 기록 " + list.size() + "개")
+                .setItems(rows, (dialog, which) -> {
+                    String postId = list.get(which).getString("postId");
+                    if (postId != null && !postId.isEmpty() && !"null".equals(postId)) {
+                        MyPostsHelper.openPost(this, postId);
+                    }
+                })
+                .setNegativeButton("닫기", null)
+                .show();
     }
 
     // 컬렉션 카드를 누르면 상세 화면으로 ("전체 저장"은 빈 ID)

@@ -14,12 +14,11 @@ public class ProfileModule {
 
     public static final String TROPHIES = "trophies";
     public static final String MY_POSTS = "myPosts";
-    public static final String WORLDCUP = "worldcupRecord";
     public static final String COLLECTIONS = "collections";
 
     //여러개의 값 하나의 List로 만듬, 새 모듈을 추가할거면 여기에도 추가해야됨
     private static final List<String> DEFAULT_ORDER = Arrays.asList(CONTRIBUTION, TROPHIES,
-            MY_POSTS, WORLDCUP, COLLECTIONS);
+            MY_POSTS, COLLECTIONS);
 
     private String type;
     private boolean visible;
@@ -120,7 +119,6 @@ public class ProfileModule {
             case CONTRIBUTION: return "출석 달력";
             case TROPHIES: return "트로피 진열장";
             case MY_POSTS: return "내가 만든 운동법";
-            case WORLDCUP: return "이상형 월드컵 기록";
             case COLLECTIONS: return "나의 북마크 컬렉션";
             default: return type;
         }
@@ -132,7 +130,6 @@ public class ProfileModule {
             case CONTRIBUTION: return "출석한 날 기록";
             case TROPHIES: return "받은 트로피";
             case MY_POSTS: return "대표 운동법과 평가 통계";
-            case WORLDCUP: return "내 우승작과 참여 기록";
             case COLLECTIONS: return "저장한 운동법 폴더";
             default: return "";
         }
