@@ -140,6 +140,13 @@
         android:name="com.gymrats.ui.profile.MyPostsFragment"
         android:label="내가 만든 운동법" />
 
+    <fragment
+        android:id="@+id/followListFragment"
+        android:name="com.gymrats.ui.profile.FollowListFragment"
+        android:label="팔로우 목록">
+        <argument android:name="following" app:argType="boolean" />
+    </fragment>
+
     <!-- 내가 쓴 후기·댓글 목록 -->
     <fragment
         android:id="@+id/myCommentsFragment"
