@@ -9,7 +9,7 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
-import androidx.navigation.fragment.NavHostFragment;
+
 
 import com.google.android.gms.tasks.Task;
 import com.google.android.gms.tasks.Tasks;
@@ -33,12 +33,12 @@ public class FollowListFragment extends Fragment {
         TextView title = view.findViewById(R.id.followListTitle);
         title.setText(following ? "팔로잉" : "팔로워");
         view.findViewById(R.id.btnBackFollowList).setOnClickListener(v ->
-                NavHostFragment.findNavController(this).popBackStack());
+                requireActivity().getOnBackPressedDispatcher().onBackPressed());
         view.findViewById(R.id.btnRetryFollowList).setOnClickListener(v -> load(view, following));
         load(view, following);
     }
 
-    private void load(View view, boolean following) {
+    void load(View view, boolean following) {
         String uid = FirebaseAuth.getInstance().getUid();
         showState(view, "목록을 불러오는 중…", true, false);
         if (uid == null) {
@@ -81,10 +81,14 @@ public class FollowListFragment extends Fragment {
                 String name = query.getResult().getString("nickname");
                 rows.add(name == null || name.trim().isEmpty() ? "닉네임 미설정" : name);
             }
-            ListView list = view.findViewById(R.id.followListMembers);
-            list.setAdapter(new ArrayAdapter<>(requireContext(), android.R.layout.simple_list_item_1, rows));
-            view.findViewById(R.id.followListState).setVisibility(View.GONE);
+            showMembers(view, rows);
         });
+    }
+
+    void showMembers(View view, List<String> rows) {
+        ListView list = view.findViewById(R.id.followListMembers);
+        list.setAdapter(new ArrayAdapter<>(requireContext(), android.R.layout.simple_list_item_1, rows));
+        view.findViewById(R.id.followListState).setVisibility(View.GONE);
     }
 
     private void showState(View view, String message, boolean loading, boolean retry) {
