@@ -26,6 +26,10 @@ import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.ui.PlayerView;
 import com.gymrats.R;
 import android.widget.Button;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.widget.PopupMenu;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -189,11 +193,20 @@ public class PostDetailFragment extends Fragment {
         String precaution = getText(post, "precaution");
         view.findViewById(R.id.detailPrecautionSection).setVisibility(precaution.trim().isEmpty() ? View.GONE : View.VISIBLE);
         setText(view, R.id.textDetailViews, String.valueOf(PostInteractions.count(post, "viewCount")));
-        view.findViewById(R.id.btnPostMore).setOnClickListener(v -> PostDetailUi.postMenu(v,
-                getText(post, "title") + "\n" + getText(post, "description"),
-                () -> PostReportDialogFragment.forPost(post.getId())
-                        .show(getChildFragmentManager(), "postReport"),
-                () -> openReportManagement(post.getId())));
+        view.findViewById(R.id.btnPostMore).setOnClickListener(v -> {
+            PopupMenu menu = new PopupMenu(new androidx.appcompat.view.ContextThemeWrapper(requireContext(), R.style.GymRatsPostPopupTheme), v);
+            boolean owner = repository.userId() != null && repository.userId().equals(post.getString("authorId"));
+            if (owner) {
+                menu.getMenu().add("수정").setOnMenuItemClickListener(item -> { editPost(post); return true; });
+                menu.getMenu().add("삭제").setOnMenuItemClickListener(item -> { deletePost(post); return true; });
+            }
+            menu.getMenu().add("신고하기").setOnMenuItemClickListener(item -> {
+                PostReportDialogFragment.forPost(post.getId()).show(getChildFragmentManager(), "postReport"); return true;
+            });
+            if (Boolean.TRUE.equals(v.getTag(R.id.btnPostMore)))
+                menu.getMenu().add("신고 관리하기").setOnMenuItemClickListener(item -> { openReportManagement(post.getId()); return true; });
+            menu.show();
+        });
 
         PostReports.isOperator().addOnSuccessListener(operator -> {
             if (operator && isAdded() && getView() == view)
@@ -265,6 +278,51 @@ public class PostDetailFragment extends Fragment {
             playerView.setVisibility(View.VISIBLE);
             resolveVideo(view);
         }
+    }
+    private void editPost(DocumentSnapshot post) {
+        LinearLayout fields = new LinearLayout(requireContext());
+        fields.setOrientation(LinearLayout.VERTICAL);
+        fields.setPadding(PostDetailUi.dp(requireContext(), 20), 0, PostDetailUi.dp(requireContext(), 20), 0);
+        com.gymrats.ui.common.EditFieldLabel.add(fields, "제목");
+        EditText title = new EditText(requireContext()); title.setHint("제목"); title.setText(post.getString("title")); fields.addView(title);
+        com.gymrats.ui.common.EditFieldLabel.add(fields, "내용");
+        EditText description = new EditText(requireContext()); description.setHint("설명"); description.setText(post.getString("description")); fields.addView(description);
+        com.gymrats.ui.common.EditFieldLabel.add(fields, "주의사항");
+        EditText precaution = new EditText(requireContext()); precaution.setHint("주의사항"); precaution.setText(post.getString("precaution")); fields.addView(precaution);
+        AlertDialog dialog = new AlertDialog.Builder(requireContext()).setTitle("게시글 수정").setView(fields)
+                .setNegativeButton("취소", null).setPositiveButton("저장", null).create();
+        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v ->
+                repository.editPost(post.getId(), title.getText().toString(), description.getText().toString(), precaution.getText().toString())
+                        .addOnCompleteListener(result -> {
+                            if (!isAdded()) return;
+                            if (result.isSuccessful()) {
+                                dialog.dismiss();
+                                repository.post(post.getId()).get().addOnSuccessListener(updated -> {
+                                    if (isAdded() && getView() != null) showPost(requireView(), updated);
+                                });
+                            }
+                            else android.widget.Toast.makeText(requireContext(), "게시글을 수정하지 못했습니다.", android.widget.Toast.LENGTH_SHORT).show();
+                        })));
+        dialog.show();
+    }
+    private void deletePost(DocumentSnapshot post) {
+        new AlertDialog.Builder(requireContext()).setMessage("게시글을 삭제할까요? 피드에서 숨겨집니다. 이미 확정된 월드컵의 후보 영상과 대진, 투표·순위·수상 기록은 유지됩니다.")
+                .setNegativeButton("취소", null).setPositiveButton("삭제", (dialog, which) ->
+                        repository.deletePost(post.getId()).addOnCompleteListener(result -> {
+                            if (!isAdded()) return;
+                            if (result.isSuccessful()) NavHostFragment.findNavController(this).popBackStack();
+                            else {
+                                Log.e(TAG, "Post deletion failed", result.getException());
+                                android.widget.Toast.makeText(requireContext(), deleteError(result.getException()), android.widget.Toast.LENGTH_LONG).show();
+                            }
+                        })).show();
+    }
+    private String deleteError(Exception error) {
+        if (error instanceof com.google.firebase.firestore.FirebaseFirestoreException
+                && ((com.google.firebase.firestore.FirebaseFirestoreException) error).getCode()
+                == com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED)
+            return "Firebase 규칙이 게시글 삭제를 거부했습니다. 작성자 수정 권한을 확인해 주세요.";
+        return error == null ? "게시글을 삭제하지 못했습니다." : "게시글 삭제 실패: " + error.getMessage();
     }
 
     private void openReportManagement(String postId) {

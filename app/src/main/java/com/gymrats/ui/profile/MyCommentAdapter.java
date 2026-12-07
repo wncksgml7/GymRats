@@ -71,8 +71,12 @@ class MyCommentAdapter extends RecyclerView.Adapter<MyCommentAdapter.Holder> {
         if (MyCommentsHelper.isReview(entry)) {
             Long rating = entry.getLong("rating");
             h.kind.setText("후기 ★" + (rating == null ? 0 : rating));
+            h.kind.setBackgroundColor(0xFFFFF1DF);
+            h.kind.setTextColor(0xFFD97706);
         } else {
             h.kind.setText("댓글");
+            h.kind.setBackgroundColor(0xFFEEF0FF);
+            h.kind.setTextColor(0xFF4A5BD4);
         }
 
         String content = entry.getString("content");

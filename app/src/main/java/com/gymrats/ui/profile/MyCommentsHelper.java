@@ -3,8 +3,6 @@ package com.gymrats.ui.profile;
 import com.google.android.gms.tasks.Task;
 import com.google.android.gms.tasks.Tasks;
 import com.google.firebase.Timestamp;
-import com.google.firebase.firestore.AggregateQuerySnapshot;
-import com.google.firebase.firestore.AggregateSource;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.Query;
@@ -34,24 +32,49 @@ final class MyCommentsHelper {
 
     // 후기 수 + 댓글 수. 목록과 같은 조건이라 같은 색인을 씀
     static Task<Long> countAll(FirebaseFirestore db, String uid) {
-        Task<AggregateQuerySnapshot> reviews = entries(db, "reviews", uid).count().get(AggregateSource.SERVER);
-        Task<AggregateQuerySnapshot> comments = entries(db, "comments", uid).count().get(AggregateSource.SERVER);
-        return Tasks.<AggregateQuerySnapshot>whenAllSuccess(reviews, comments).continueWith(task -> {
-            long total = 0;
-            for (AggregateQuerySnapshot result : task.getResult()) total += result.getCount();
-            return total;
+        return loadVisible(db, uid).continueWith(task -> {
+            if (!task.isSuccessful()) throw task.getException();
+            return (long) task.getResult().size();
         });
     }
 
     // 후기와 댓글을 각각 최근 50개씩 가져와 최신순으로 합친 뒤 50개만 남김
     static Task<List<DocumentSnapshot>> loadRecent(FirebaseFirestore db, String uid) {
-        Task<QuerySnapshot> reviews = entries(db, "reviews", uid).limit(LIMIT).get();
-        Task<QuerySnapshot> comments = entries(db, "comments", uid).limit(LIMIT).get();
-        return Tasks.<QuerySnapshot>whenAllSuccess(reviews, comments).continueWith(task -> {
+        return loadVisible(db, uid).continueWith(task -> {
+            if (!task.isSuccessful()) throw task.getException();
+            List<DocumentSnapshot> all = task.getResult();
+            return all.size() > LIMIT ? new ArrayList<>(all.subList(0, LIMIT)) : all;
+        });
+    }
+
+    private static Task<List<DocumentSnapshot>> loadVisible(FirebaseFirestore db, String uid) {
+        Task<QuerySnapshot> reviews = entries(db, "reviews", uid).get();
+        Task<QuerySnapshot> comments = entries(db, "comments", uid).get();
+        return Tasks.<QuerySnapshot>whenAllSuccess(reviews, comments).continueWithTask(task -> {
             List<DocumentSnapshot> all = new ArrayList<>();
             for (QuerySnapshot snapshot : task.getResult()) all.addAll(snapshot.getDocuments());
-            all.sort(MyCommentsHelper::newestFirst);
-            return all.size() > LIMIT ? new ArrayList<>(all.subList(0, LIMIT)) : all;
+            if (all.isEmpty()) return Tasks.forResult(all);
+            Set<String> ids = new LinkedHashSet<>();
+            for (DocumentSnapshot entry : all) ids.add(postId(entry));
+            List<Task<DocumentSnapshot>> reads = new ArrayList<>();
+            for (String id : ids) reads.add(db.collection("posts").document(id).get());
+            return Tasks.whenAllComplete(reads).continueWith(done -> {
+                Set<String> published = new java.util.HashSet<>();
+                for (Task<DocumentSnapshot> read : reads) {
+                    if (!read.isSuccessful()) {
+                        Exception error = read.getException();
+                        if (!(error instanceof com.google.firebase.firestore.FirebaseFirestoreException)
+                                || ((com.google.firebase.firestore.FirebaseFirestoreException) error).getCode()
+                                != com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED)
+                            throw error;
+                    } else if (read.getResult().exists()
+                            && "published".equals(read.getResult().getString("status")))
+                        published.add(read.getResult().getId());
+                }
+                all.removeIf(entry -> !published.contains(postId(entry)));
+                all.sort(MyCommentsHelper::newestFirst);
+                return all;
+            });
         });
     }
 
@@ -81,7 +104,8 @@ final class MyCommentsHelper {
             Map<String, String> titles = new HashMap<>();
             for (Task<DocumentSnapshot> read : reads) {
                 // 지워졌거나 볼 수 없는 게시글은 건너뜀
-                if (read.isSuccessful() && read.getResult().exists()) {
+                if (read.isSuccessful() && read.getResult().exists()
+                        && "published".equals(read.getResult().getString("status"))) {
                     titles.put(read.getResult().getId(), read.getResult().getString("title"));
                 }
             }

@@ -1,0 +1,102 @@
+// 기존 match /databases/{database}/documents { ... } 안에 추가합니다.
+// 전체 규칙 대체 파일이 아닙니다. 기존 읽기/등록/좋아요 규칙을 유지합니다.
+function mutationOwner(d) {
+  return request.auth != null && d.authorId == request.auth.uid;
+}
+function mutationText(d, min, max) {
+  return d.content is string && d.content.size() >= min && d.content.size() <= max
+    && d.content.matches('[\\s\\S]*\\S[\\s\\S]*') && d.updatedAt == request.time;
+}
+function mutationPublished(postId) {
+  return request.auth != null
+    && get(/databases/$(database)/documents/posts/$(postId)).data.status == 'published';
+}
+match /posts/{postId} {
+  // 이전 월드컵의 작성자 정보 보완과 운영자 신고 검토에 사용.
+  allow get: if isWorldCupOperator();
+  allow update: if mutationOwner(resource.data) && resource.data.status == 'published'
+    && request.resource.data.updatedAt == request.time
+    && (
+      (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'description', 'precaution', 'updatedAt'])
+        && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 60
+        && request.resource.data.description is string && request.resource.data.description.size() > 0 && request.resource.data.description.size() <= 3000
+        && request.resource.data.precaution is string && request.resource.data.precaution.size() > 0 && request.resource.data.precaution.size() <= 1000)
+      || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && request.resource.data.status == 'deleted')
+    );
+  function removedEntry(kind, marker, counter) {
+    let id = request.resource.data[marker];
+    let path = /databases/$(database)/documents/posts/$(postId)/$(kind)/$(id);
+    let old = get(path).data;
+    let total = resource.data.get(counter, 0) - 1;
+    let sum = resource.data.get('ratingSum', 0) - old.get('rating', 0);
+    return mutationOwner(old) && !existsAfter(path) && total >= 0
+      && request.resource.data[counter] == total
+      && (kind == 'comments'
+        ? request.resource.data.diff(resource.data).affectedKeys().hasOnly([marker, counter])
+        : request.resource.data.diff(resource.data).affectedKeys().hasOnly([marker, counter, 'ratingSum', 'ratingAverage'])
+          && sum >= 0 && request.resource.data.ratingSum == sum
+          && request.resource.data.ratingAverage == (total == 0 ? 0.0 : sum / (total * 1.0)));
+  }
+  function editedReview() {
+    let id = request.resource.data.lastEditedReviewId;
+    let path = /databases/$(database)/documents/posts/$(postId)/reviews/$(id);
+    let before = get(path).data;
+    let after = getAfter(path).data;
+    let sum = resource.data.ratingSum - before.rating + after.rating;
+    return mutationOwner(before) && after.updatedAt == request.time
+      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastEditedReviewId', 'ratingSum', 'ratingAverage'])
+      && resource.data.reviewCount > 0 && sum >= 0
+      && request.resource.data.ratingSum == sum
+      && request.resource.data.ratingAverage == sum / (resource.data.reviewCount * 1.0);
+  }
+  allow update: if request.auth != null && resource.data.status == 'published'
+    && ((request.resource.data.keys().hasAll(['lastDeletedReviewId']) && removedEntry('reviews', 'lastDeletedReviewId', 'reviewCount'))
+      || (request.resource.data.keys().hasAll(['lastDeletedCommentId']) && removedEntry('comments', 'lastDeletedCommentId', 'commentCount'))
+      || (request.resource.data.keys().hasAll(['lastEditedReviewId']) && editedReview()));
+}
+match /posts/{postId}/{kind}/{entryId} {
+  function mutationSupported() { return kind in ['comments', 'reviews']; }
+  function mutationParentAfter() { return getAfter(/databases/$(database)/documents/posts/$(postId)).data; }
+  function mutationParentBefore() { return get(/databases/$(database)/documents/posts/$(postId)).data; }
+  function removedReply() {
+    let id = request.resource.data.lastDeletedReplyId;
+    let path = /databases/$(database)/documents/posts/$(postId)/$(kind)/$(entryId)/replies/$(id);
+    return mutationOwner(get(path).data) && !existsAfter(path)
+      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['replyCount', 'lastDeletedReplyId'])
+      && resource.data.replyCount > 0 && request.resource.data.replyCount == resource.data.replyCount - 1;
+  }
+  allow update: if mutationSupported() && mutationPublished(postId)
+    && ((request.resource.data.keys().hasAll(['lastDeletedReplyId']) && removedReply()) || (mutationOwner(resource.data)
+      && (kind == 'comments'
+        ? request.resource.data.diff(resource.data).affectedKeys().hasOnly(['content', 'updatedAt'])
+          && mutationText(request.resource.data, 1, 1000)
+        : request.resource.data.diff(resource.data).affectedKeys().hasOnly(['content', 'rating', 'updatedAt'])
+          && mutationText(request.resource.data, 10, 500)
+          && request.resource.data.rating is int && request.resource.data.rating >= 1 && request.resource.data.rating <= 5
+          && mutationParentAfter().lastEditedReviewId == entryId
+          && mutationParentAfter().ratingSum == mutationParentBefore().ratingSum - resource.data.rating + request.resource.data.rating)));
+  allow delete: if mutationSupported() && mutationPublished(postId) && mutationOwner(resource.data)
+    && (kind == 'comments'
+      ? mutationParentAfter().lastDeletedCommentId == entryId
+        && mutationParentAfter().commentCount == mutationParentBefore().get('commentCount', 0) - 1
+      : mutationParentAfter().lastDeletedReviewId == entryId
+        && mutationParentAfter().reviewCount == mutationParentBefore().reviewCount - 1
+        && mutationParentAfter().ratingSum == mutationParentBefore().ratingSum - resource.data.rating);
+  match /replies/{replyId} {
+    function replyParentBefore() { return get(/databases/$(database)/documents/posts/$(postId)/$(kind)/$(entryId)).data; }
+    function replyParentAfter() { return getAfter(/databases/$(database)/documents/posts/$(postId)/$(kind)/$(entryId)).data; }
+    allow update: if kind in ['comments', 'reviews'] && mutationPublished(postId) && mutationOwner(resource.data)
+      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['content', 'updatedAt'])
+      && mutationText(request.resource.data, 1, 1000);
+    allow delete: if kind in ['comments', 'reviews'] && mutationPublished(postId) && mutationOwner(resource.data)
+      && replyParentAfter().lastDeletedReplyId == replyId
+      && replyParentAfter().replyCount == replyParentBefore().replyCount - 1;
+  }
+}
+match /worldCups/{cupId}/comments/{commentId} {
+  allow update: if mutationOwner(resource.data)
+    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['content', 'updatedAt'])
+    && mutationText(request.resource.data, 1, 1000);
+  allow delete: if mutationOwner(resource.data);
+}

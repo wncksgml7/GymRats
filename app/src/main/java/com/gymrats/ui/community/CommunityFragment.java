@@ -27,6 +27,14 @@ public class CommunityFragment extends Fragment {
     private ListenerRegistration postsListener;
     private PostSearchCriteria applied = new PostSearchCriteria();
     private int requestGeneration;
+    private static final int PAGE_SIZE = 20;
+    private int pageIndex;
+    private final ArrayList<DocumentSnapshot> pageCursors = new ArrayList<>();
+    private List<DocumentSnapshot> searchResults;
+    private DocumentSnapshot nextCursor;
+    private boolean hasNextPage, loading;
+    private View previousPage, nextPage;
+    private TextView pageNumber;
 
     public CommunityFragment() { super(R.layout.fragment_community); }
 
@@ -66,13 +74,36 @@ public class CommunityFragment extends Fragment {
             arguments.putString(PostDetailFragment.ARG_POST_ID, postId);
             NavHostFragment.findNavController(this).navigate(R.id.postDetailFragment, arguments);
         });
-        recyclerView.setLayoutManager(new GridLayoutManager(requireContext(), 2));
-        recyclerView.setAdapter(adapter);
+        RecyclerView.Adapter<RecyclerView.ViewHolder> pager = new RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+            @NonNull @Override public RecyclerView.ViewHolder onCreateViewHolder(@NonNull android.view.ViewGroup parent, int type) {
+                View footer = android.view.LayoutInflater.from(parent.getContext())
+                        .inflate(R.layout.item_post_pager, parent, false);
+                return new RecyclerView.ViewHolder(footer) {};
+            }
+            @Override public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
+                previousPage = holder.itemView.findViewById(R.id.btnPreviousPostPage);
+                nextPage = holder.itemView.findViewById(R.id.btnNextPostPage);
+                pageNumber = holder.itemView.findViewById(R.id.textPostPage);
+                previousPage.setOnClickListener(v -> changePage(-1));
+                nextPage.setOnClickListener(v -> changePage(1));
+                updatePager();
+            }
+            @Override public int getItemCount() { return 1; }
+        };
+        GridLayoutManager grid = new GridLayoutManager(requireContext(), 2);
+        grid.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup() {
+            @Override public int getSpanSize(int position) {
+                return position < adapter.getItemCount() ? 1 : 2;
+            }
+        });
+        recyclerView.setLayoutManager(grid);
+        recyclerView.setAdapter(new androidx.recyclerview.widget.ConcatAdapter(adapter, pager));
         view.findViewById(R.id.btnCreatePost).setOnClickListener(v ->
                 NavHostFragment.findNavController(this).navigate(R.id.postCreateFragment));
         view.findViewById(R.id.openPostSearch).setOnClickListener(v ->
                 PostSearchSheet.create(applied, criteria -> {
-                    applied = criteria; renderSummary(); loadPosts();
+                    applied = criteria; pageIndex = 0; pageCursors.clear(); searchResults = null;
+                    renderSummary(); loadPosts();
                 }).show(getChildFragmentManager(), "postSearch"));
         renderSummary();
     }
@@ -103,11 +134,21 @@ public class CommunityFragment extends Fragment {
         int generation = ++requestGeneration;
         if (postsListener != null) { postsListener.remove(); postsListener = null; }
         progressBar.setVisibility(View.VISIBLE); messageView.setVisibility(View.GONE);
+        loading = true; updatePager();
         if (applied.isEmpty()) {
-            postsListener = published().limit(50).addSnapshotListener((snapshot, error) -> {
+            Query query = published();
+            if (pageIndex > 0 && pageCursors.size() >= pageIndex)
+                query = query.startAfter(pageCursors.get(pageIndex - 1));
+            else pageIndex = 0;
+            postsListener = query.limit(PAGE_SIZE + 1).addSnapshotListener((snapshot, error) -> {
                 if (generation != requestGeneration || adapter == null) return;
                 if (error != null || snapshot == null) { failure(error); return; }
-                showPosts(snapshot.getDocuments());
+                List<DocumentSnapshot> docs = snapshot.getDocuments();
+                if (docs.isEmpty() && pageIndex > 0) { pageIndex--; loadPosts(); return; }
+                hasNextPage = docs.size() > PAGE_SIZE;
+                int size = Math.min(PAGE_SIZE, docs.size());
+                nextCursor = size == 0 ? null : docs.get(size - 1);
+                showPosts(docs.subList(0, size));
             });
         } else readPage(published(), new ArrayList<>(), generation, applied.copy());
     }
@@ -130,19 +171,44 @@ public class CommunityFragment extends Fragment {
                     com.google.firebase.Timestamp right = b.getTimestamp("lastReportedAt");
                     return right == null ? -1 : left == null ? 1 : right.compareTo(left);
                 });
-                showPosts(matches);
+                searchResults = matches;
+                showSearchPage();
             }
         });
     }
 
     private void showPosts(List<DocumentSnapshot> posts) {
+        loading = false; updatePager();
         progressBar.setVisibility(View.GONE); adapter.submitPosts(posts);
         messageView.setText(applied.isEmpty() ? "아직 등록된 운동법이 없습니다."
                 : "검색 결과가 없어요.\n검색어나 필터 조건을 변경해보세요.");
         messageView.setVisibility(posts.isEmpty() ? View.VISIBLE : View.GONE);
     }
+    private void showSearchPage() {
+        pageIndex = Math.min(pageIndex, Math.max(0, (searchResults.size() - 1) / PAGE_SIZE));
+        int start = pageIndex * PAGE_SIZE;
+        hasNextPage = start + PAGE_SIZE < searchResults.size();
+        showPosts(searchResults.subList(start, Math.min(start + PAGE_SIZE, searchResults.size())));
+    }
+    private void changePage(int delta) {
+        if (loading || (delta < 0 && pageIndex == 0) || (delta > 0 && !hasNextPage)) return;
+        if (applied.isEmpty() && delta > 0) {
+            while (pageCursors.size() > pageIndex) pageCursors.remove(pageCursors.size() - 1);
+            pageCursors.add(nextCursor);
+        }
+        pageIndex += delta;
+        if (!applied.isEmpty() && searchResults != null) showSearchPage(); else loadPosts();
+        if (getView() != null) ((RecyclerView) requireView().findViewById(R.id.recyclerPosts)).scrollToPosition(0);
+    }
+    private void updatePager() {
+        if (pageNumber == null) return;
+        pageNumber.setText(String.valueOf(pageIndex + 1));
+        previousPage.setEnabled(!loading && pageIndex > 0);
+        nextPage.setEnabled(!loading && hasNextPage);
+    }
 
     private void failure(Exception error) {
+        loading = false; hasNextPage = false; updatePager();
         Log.e(TAG, "게시글 검색 실패", error);
         progressBar.setVisibility(View.GONE);
         messageView.setText("게시글을 불러오지 못했습니다.");
@@ -155,7 +221,9 @@ public class CommunityFragment extends Fragment {
         super.onStop();
     }
     @Override public void onDestroyView() {
+        ((RecyclerView) requireView().findViewById(R.id.recyclerPosts)).setAdapter(null);
         super.onDestroyView();
         adapter = null; progressBar = null; messageView = null; summaryView = null;
+        previousPage = null; nextPage = null; pageNumber = null;
     }
 }

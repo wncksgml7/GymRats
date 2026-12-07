@@ -15,6 +15,8 @@ import android.widget.TextView;
 import android.widget.Toast;
 import androidx.appcompat.widget.AppCompatButton;
 import androidx.appcompat.widget.AppCompatImageButton;
+import androidx.appcompat.widget.PopupMenu;
+import androidx.appcompat.app.AlertDialog;
 import androidx.core.widget.TextViewCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
@@ -336,7 +338,14 @@ final class PostDiscussion {
                         replyText.setPadding(0, dp(4), 0, dp(8));
                         replyText.setTextIsSelectable(true);
                         body.addView(replyText);
-                        body.addView(likes(doc));
+                        LinearLayout replyActions = row();
+                        replyActions.addView(likes(doc));
+                        if (repository.userId() != null && repository.userId().equals(doc.getString("authorId"))) {
+                            Button manage = button("수정 · 삭제", false);
+                            replyActions.addView(manage);
+                            manage.setOnClickListener(v -> entryMenu(manage, doc));
+                        }
+                        body.addView(replyActions);
                         rows.addView(row);
                     }
                     if (docs.size() > size) {
@@ -448,8 +457,8 @@ final class PostDiscussion {
             more.setImageTintList(ColorStateList.valueOf(color(R.color.detail_time)));
             more.setBackgroundResource(android.R.color.transparent);
             more.setPadding(dp(8), dp(2), 0, dp(2));
-            more.setContentDescription("댓글 더보기");
-            more.setOnClickListener(v -> PostDetailUi.copyMenu(v, doc.getString("content")));
+            more.setContentDescription("댓글 또는 후기 더보기");
+            more.setOnClickListener(v -> entryMenu(v, doc));
             header.addView(more, new LinearLayout.LayoutParams(dp(24), dp(24)));
         }
         container.addView(header);
@@ -464,6 +473,65 @@ final class PostDiscussion {
             if (!alive) return;
             profiles.put(uid, profile); bind.accept(profile);
         });
+    }
+    private void entryMenu(View anchor, DocumentSnapshot doc) {
+        PopupMenu menu = new PopupMenu(new androidx.appcompat.view.ContextThemeWrapper(anchor.getContext(), R.style.GymRatsPostPopupTheme), anchor);
+        menu.getMenu().add("내용 복사").setOnMenuItemClickListener(item -> {
+            android.content.ClipboardManager clipboard = (android.content.ClipboardManager)
+                    anchor.getContext().getSystemService(android.content.Context.CLIPBOARD_SERVICE);
+            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("GymRats", doc.getString("content")));
+            return true;
+        });
+        if (repository.userId() != null && repository.userId().equals(doc.getString("authorId"))) {
+            menu.getMenu().add("수정").setOnMenuItemClickListener(item -> { editEntry(doc); return true; });
+            menu.getMenu().add("삭제").setOnMenuItemClickListener(item -> {
+                new AlertDialog.Builder(fragment.requireContext()).setMessage("이 글을 삭제할까요?")
+                        .setNegativeButton("취소", null).setPositiveButton("삭제", (dialog, which) ->
+                                repository.deleteEntry(doc.getReference()).addOnCompleteListener(result -> {
+                                    if (alive && !result.isSuccessful()) {
+                                        android.util.Log.e("PostDiscussion", "Entry deletion failed", result.getException());
+                                        failure(deleteError(result.getException()));
+                                    }
+                                })).show();
+                return true;
+            });
+        }
+        menu.show();
+    }
+    private String deleteError(Exception error) {
+        if (error instanceof com.google.firebase.firestore.FirebaseFirestoreException
+                && ((com.google.firebase.firestore.FirebaseFirestoreException) error).getCode()
+                == com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED)
+            return "Firebase 규칙이 삭제를 거부했습니다. 글과 집계값 수정 권한을 확인해 주세요.";
+        return error == null ? "삭제하지 못했습니다." : "삭제 실패: " + error.getMessage();
+    }
+    private void editEntry(DocumentSnapshot doc) {
+        boolean review = "reviews".equals(doc.getReference().getParent().getId());
+        LinearLayout panel = column();
+        panel.setPadding(dp(20), dp(8), dp(20), 0);
+        com.gymrats.ui.common.EditFieldLabel.add(panel, "내용");
+        EditText input = new EditText(fragment.requireContext());
+        input.setText(doc.getString("content"));
+        input.setFilters(new InputFilter[]{new InputFilter.LengthFilter(review ? 500 : 1000)});
+        panel.addView(input);
+        android.widget.RatingBar stars = null;
+        if (review) {
+            com.gymrats.ui.common.EditFieldLabel.add(panel, "별점");
+            stars = new android.widget.RatingBar(fragment.requireContext());
+            stars.setNumStars(5); stars.setStepSize(1); stars.setRating(PostInteractions.count(doc, "rating"));
+            panel.addView(stars, new LinearLayout.LayoutParams(-2, -2));
+        }
+        android.widget.RatingBar rating = stars;
+        AlertDialog dialog = new AlertDialog.Builder(fragment.requireContext()).setTitle(review ? "후기 수정" : "댓글 수정")
+                .setView(panel).setNegativeButton("취소", null).setPositiveButton("저장", null).create();
+        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            repository.editEntry(doc.getReference(), input.getText().toString(), rating == null ? null : (int) rating.getRating())
+                    .addOnCompleteListener(result -> {
+                        if (!alive) return;
+                        if (result.isSuccessful()) dialog.dismiss(); else failure("수정하지 못했습니다. 내용을 확인해 주세요.");
+                    });
+        }));
+        dialog.show();
     }
     private String relativeTime(DocumentSnapshot doc) {
         if (doc.getTimestamp("createdAt") == null) return "전송 중";

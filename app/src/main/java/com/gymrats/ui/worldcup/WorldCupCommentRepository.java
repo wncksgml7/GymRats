@@ -39,6 +39,31 @@ final class WorldCupCommentRepository {
             tx.set(reference, data); return null;
         });
     }
+    static Task<Void> edit(DocumentReference reference, String content) {
+        String uid = FirebaseAuth.getInstance().getUid();
+        if (uid == null) return Tasks.forException(new IllegalStateException("로그인이 필요합니다."));
+        String body = content.trim();
+        if (body.isEmpty() || body.length() > 1000)
+            return Tasks.forException(new IllegalArgumentException("댓글은 1~1,000자로 입력해주세요."));
+        return FirebaseFirestore.getInstance().runTransaction(tx -> {
+            DocumentSnapshot current = tx.get(reference);
+            if (!current.exists() || !uid.equals(current.getString("authorId")))
+                throw new IllegalStateException("본인 댓글만 수정할 수 있습니다.");
+            tx.update(reference, "content", body, "updatedAt", FieldValue.serverTimestamp());
+            return null;
+        });
+    }
+    static Task<Void> delete(DocumentReference reference) {
+        String uid = FirebaseAuth.getInstance().getUid();
+        if (uid == null) return Tasks.forException(new IllegalStateException("로그인이 필요합니다."));
+        return FirebaseFirestore.getInstance().runTransaction(tx -> {
+            DocumentSnapshot current = tx.get(reference);
+            if (!current.exists() || !uid.equals(current.getString("authorId")))
+                throw new IllegalStateException("본인 댓글만 삭제할 수 있습니다.");
+            tx.delete(reference);
+            return null;
+        });
+    }
     static String error(Exception error) {
         if (error instanceof FirebaseFirestoreException
                 && ((FirebaseFirestoreException) error).getCode() == FirebaseFirestoreException.Code.PERMISSION_DENIED)

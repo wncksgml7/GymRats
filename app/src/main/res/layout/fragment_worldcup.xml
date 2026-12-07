@@ -1,7 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="match_parent"
-    android:background="#F5F6FB" android:fillViewport="true">
+    android:background="#F5F6FB" android:orientation="vertical">
+    <FrameLayout android:id="@+id/cupArchiveHeader"
+        android:layout_width="match_parent" android:layout_height="56dp"
+        android:background="#FFFFFF" android:visibility="gone">
+        <TextView android:layout_width="match_parent" android:layout_height="match_parent"
+            android:layout_marginHorizontal="64dp" android:gravity="center"
+            android:text="지난 월드컵" android:textSize="18sp" android:textColor="#20242C"
+            android:fontFamily="@font/pretendard_semibold" />
+        <TextView android:id="@+id/btnCupArchiveBack" android:layout_width="48dp" android:layout_height="48dp"
+            android:layout_gravity="start|center_vertical" android:layout_marginStart="8dp"
+            android:gravity="center" android:text="&lt;" android:textSize="28sp" android:textColor="#20242C"
+            android:contentDescription="뒤로가기" android:clickable="true" android:focusable="true"
+            android:background="?attr/selectableItemBackgroundBorderless" />
+    </FrameLayout>
+    <ScrollView android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:fillViewport="true">
     <LinearLayout android:id="@+id/cupContent" android:layout_width="match_parent"
         android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="16dp" android:paddingTop="16dp" android:paddingBottom="20dp" />
-</ScrollView>
+    </ScrollView>
+</LinearLayout>

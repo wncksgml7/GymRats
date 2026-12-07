@@ -188,6 +188,86 @@ public final class PostInteractions {
         });
     }
 
+    public Task<Void> editPost(String postId, String title, String description, String precaution) {
+        if (!signedIn()) return Tasks.forException(new IllegalStateException("로그인이 필요합니다."));
+        String name = title.trim(), body = description.trim();
+        if (name.isEmpty() || name.length() > 60 || body.isEmpty() || precaution.trim().isEmpty()
+                || precaution.trim().length() > 1000 || body.length() > 3000)
+            return Tasks.forException(new IllegalArgumentException("제목, 설명, 주의사항을 확인해 주세요."));
+        return db.runTransaction(tx -> {
+            DocumentReference ref = post(postId);
+            DocumentSnapshot current = tx.get(ref);
+            requireOwner(current);
+            requirePublished(current);
+            tx.update(ref, "title", name, "description", body, "precaution", precaution.trim(),
+                    "updatedAt", FieldValue.serverTimestamp());
+            return null;
+        });
+    }
+
+    public Task<Void> deletePost(String postId) {
+        if (!signedIn()) return Tasks.forException(new IllegalStateException("로그인이 필요합니다."));
+        return db.runTransaction(tx -> {
+            DocumentReference ref = post(postId);
+            DocumentSnapshot current = tx.get(ref);
+            requireOwner(current);
+            tx.update(ref, "status", "deleted", "updatedAt", FieldValue.serverTimestamp());
+            return null;
+        });
+    }
+
+    public Task<Void> editEntry(DocumentReference ref, String content, Integer rating) {
+        if (!signedIn()) return Tasks.forException(new IllegalStateException("로그인이 필요합니다."));
+        String body = content.trim();
+        boolean review = "reviews".equals(ref.getParent().getId());
+        int max = review ? 500 : 1000;
+        if (body.length() < (review ? 10 : 1) || body.length() > max
+                || (review && (rating == null || rating < 1 || rating > 5)))
+            return Tasks.forException(new IllegalArgumentException("내용과 별점을 확인해 주세요."));
+        DocumentReference parent = ref.getParent().getParent();
+        return db.runTransaction(tx -> {
+            DocumentSnapshot current = tx.get(ref);
+            requireOwner(current);
+            if (review) {
+                DocumentSnapshot postDoc = tx.get(parent);
+                long total = count(postDoc, "reviewCount");
+                long sum = count(postDoc, "ratingSum") - count(current, "rating") + rating;
+                tx.update(parent, "ratingSum", sum, "ratingAverage", total == 0 ? 0.0 : (double) sum / total,
+                        "lastEditedReviewId", ref.getId());
+                tx.update(ref, "content", body, "rating", rating, "updatedAt", FieldValue.serverTimestamp());
+            } else tx.update(ref, "content", body, "updatedAt", FieldValue.serverTimestamp());
+            return null;
+        });
+    }
+
+    public Task<Void> deleteEntry(DocumentReference ref) {
+        if (!signedIn()) return Tasks.forException(new IllegalStateException("로그인이 필요합니다."));
+        String kind = ref.getParent().getId();
+        DocumentReference parent = ref.getParent().getParent();
+        return db.runTransaction(tx -> {
+            DocumentSnapshot current = tx.get(ref);
+            requireOwner(current);
+            DocumentSnapshot parentDoc = tx.get(parent);
+            if ("reviews".equals(kind)) {
+                long total = Math.max(0, count(parentDoc, "reviewCount") - 1);
+                long sum = Math.max(0, count(parentDoc, "ratingSum") - count(current, "rating"));
+                tx.update(parent, "reviewCount", total, "ratingSum", sum,
+                        "ratingAverage", total == 0 ? 0.0 : (double) sum / total, "lastDeletedReviewId", ref.getId());
+            } else if ("comments".equals(kind)) {
+                tx.update(parent, "commentCount", Math.max(0, count(parentDoc, "commentCount") - 1), "lastDeletedCommentId", ref.getId());
+            } else if ("replies".equals(kind)) {
+                tx.update(parent, "replyCount", Math.max(0, count(parentDoc, "replyCount") - 1), "lastDeletedReplyId", ref.getId());
+            }
+            tx.delete(ref);
+            return null;
+        });
+    }
+
+    private void requireOwner(DocumentSnapshot doc) {
+        if (!doc.exists() || !uid.equals(doc.getString("authorId")))
+            throw new IllegalStateException("본인이 작성한 글만 변경할 수 있습니다.");
+    }
+
     static long count(DocumentSnapshot doc, String field) {
         Object value = doc.get(field);
         return value instanceof Number ? ((Number) value).longValue() : 0;
