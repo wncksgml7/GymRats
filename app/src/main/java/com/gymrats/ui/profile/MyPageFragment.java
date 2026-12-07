@@ -171,6 +171,8 @@ public class MyPageFragment extends Fragment {
         // 통계 줄: 게시글 → 내가 만든 운동법 목록, 댓글 → 내가 쓴 후기·댓글 목록
         view.findViewById(R.id.boxPostCount).setOnClickListener(v ->
                 NavHostFragment.findNavController(this).navigate(R.id.myPostsFragment));
+        view.findViewById(R.id.boxFollowerCount).setOnClickListener(v -> openFollowList(false));
+        view.findViewById(R.id.boxFollowingCount).setOnClickListener(v -> openFollowList(true));
         view.findViewById(R.id.boxCommentCount).setOnClickListener(v ->
                 NavHostFragment.findNavController(this).navigate(R.id.myCommentsFragment));
 
@@ -276,6 +278,12 @@ public class MyPageFragment extends Fragment {
     }
 
     // 내가 만든 운동법 카드: 통계는 전체(최대 50개)로 계산하고 카드에는 최근 4개만 표시
+    private void openFollowList(boolean following) {
+        Bundle args = new Bundle();
+        args.putBoolean("following", following);
+        NavHostFragment.findNavController(this).navigate(R.id.followListFragment, args);
+    }
+
     private void loadMyPosts(View view, int request, String uid) {
         TextView stats = view.findViewById(R.id.tvMyPostsStats);
         stats.setText("운동법 불러오는 중…");
