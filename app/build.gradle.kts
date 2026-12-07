@@ -31,10 +31,13 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
+        isCoreLibraryDesugaringEnabled = true   // 추가: 옛날 안드로이드에서도 java.time 사용
     }
     buildFeatures {
         viewBinding = true
     }
+
+
 }
 
 dependencies {
@@ -78,4 +81,7 @@ dependencies {
     testImplementation(libs.junit)
     androidTestImplementation(libs.espresso.core)
     androidTestImplementation(libs.ext.junit)
+
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")   // 추가
+
 }

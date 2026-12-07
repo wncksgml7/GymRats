@@ -30,7 +30,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Random;
+import java.time.LocalDate;
+import java.util.Set;
 
 import androidx.navigation.fragment.NavHostFragment;
 import androidx.recyclerview.widget.GridLayoutManager;
@@ -60,10 +61,14 @@ import com.bumptech.glide.request.target.CustomTarget;
 import com.bumptech.glide.request.transition.Transition;
 import java.io.ByteArrayOutputStream;
 
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.LayerDrawable;
+import android.view.Gravity;
+import java.time.YearMonth;
+
 public class MyPageFragment extends Fragment {
 
-    private static final int WEEKS = 12;
-    private static final int DAYS = WEEKS * 7;
+    private static final int MONTHS = 6; // 최근 6개월까지 넘겨 볼 수 있음
 
     private final FirebaseFirestore db = FirebaseFirestore.getInstance();
     private com.google.firebase.firestore.ListenerRegistration pointsListener;
@@ -71,6 +76,10 @@ public class MyPageFragment extends Fragment {
     private TextView tvNickname, tvBio, tvFollowerCount, tvFollowingCount, tvPostCount;
     private TextView tvStreak, tvContributionTotal;
     private GridLayout gridContribution;
+
+    private TextView tvCalendarMonth, btnPrevMonth, btnNextMonth;
+    private Set<Long> attendedDays = Collections.emptySet();
+    private YearMonth shownMonth = YearMonth.from(LocalDate.ofEpochDay(AttendanceRepository.today()));
     private LinearLayout moduleContainer;
     private int loadRequest;
     private final Handler loadHandler = new Handler(Looper.getMainLooper());
@@ -85,6 +94,8 @@ public class MyPageFragment extends Fragment {
     private BookmarkCollectionAdapter collectionsAdapter;
 
     private final TrophyRepository trophyRepository = new TrophyRepository();
+
+    private final AttendanceRepository attendanceRepository = new AttendanceRepository();
 
     private final ProfileEditor profileEditor = new ProfileEditor();
     // 지금 화면에 표시 중인 값 (입력 창을 열 때 기본값으로 넣음)
@@ -109,6 +120,12 @@ public class MyPageFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
+
+        tvCalendarMonth = view.findViewById(R.id.tvCalendarMonth);
+        btnPrevMonth = view.findViewById(R.id.btnPrevMonth);
+        btnNextMonth = view.findViewById(R.id.btnNextMonth);
+        btnPrevMonth.setOnClickListener(v -> moveMonth(-1));
+        btnNextMonth.setOnClickListener(v -> moveMonth(1));
 
         tvNickname = view.findViewById(R.id.tvNickname);
         tvBio = view.findViewById(R.id.tvBio);
@@ -193,7 +210,6 @@ public class MyPageFragment extends Fragment {
         });
 
         view.findViewById(R.id.btnRetryMyPage).setOnClickListener(v -> loadProfile());
-        showContributions(makeDummyContributions()); // contributions 컬렉션이 생기면 교체
     }
 
     @Override
@@ -255,6 +271,7 @@ public class MyPageFragment extends Fragment {
             loadCommentCount(view, request, uid);
             loadCollections(view, request);
             loadTrophies(view, request);
+            loadAttendance(view, request);
         });
     }
 
@@ -496,45 +513,106 @@ public class MyPageFragment extends Fragment {
         }
     }
 
-    private void showContributions(int[] counts) {
+    // 출석 달력: 최근 6개월 출석 기록을 한 번에 읽어 두고, 달을 넘길 때는 다시 조회하지 않음
+    private void loadAttendance(View view, int request) {
+        long today = AttendanceRepository.today();
+        YearMonth thisMonth = YearMonth.from(LocalDate.ofEpochDay(today));
+        long firstDay = thisMonth.minusMonths(MONTHS - 1).atDay(1).toEpochDay();
+        tvContributionTotal.setText("출석 기록 불러오는 중…");
+
+        attendanceRepository.attendedDays(firstDay, today).addOnCompleteListener(task -> {
+            if (request != loadRequest || getView() == null) return;
+            if (!task.isSuccessful()) {
+                Log.w("Attendance", "출석 기록 조회 실패", task.getException());
+                attendedDays = Collections.emptySet();
+                showCalendar();
+                tvContributionTotal.setText("출석 기록을 불러오지 못했습니다.");
+                tvStreak.setText("");
+                return;
+            }
+            attendedDays = task.getResult();
+            tvStreak.setText(AttendanceRepository.streak(attendedDays, today) + "일 연속 출석");
+            showCalendar();
+        });
+    }
+
+    // ‹ › 버튼: 이번 달 ~ 5개월 전까지만 이동
+    private void moveMonth(int delta) {
+        YearMonth thisMonth = YearMonth.from(LocalDate.ofEpochDay(AttendanceRepository.today()));
+        YearMonth target = shownMonth.plusMonths(delta);
+        if (target.isAfter(thisMonth) || target.isBefore(thisMonth.minusMonths(MONTHS - 1))) return;
+        shownMonth = target;
+        showCalendar();
+    }
+
+    private void showCalendar() {
+        long today = AttendanceRepository.today();
+        YearMonth thisMonth = YearMonth.from(LocalDate.ofEpochDay(today));
+        int green = Color.parseColor("#3F8F4E");
+
+        tvCalendarMonth.setText(shownMonth.getYear() + "년 " + shownMonth.getMonthValue() + "월");
+        boolean canPrev = shownMonth.isAfter(thisMonth.minusMonths(MONTHS - 1));
+        boolean canNext = shownMonth.isBefore(thisMonth);
+        btnPrevMonth.setEnabled(canPrev);
+        btnPrevMonth.setAlpha(canPrev ? 1f : 0.3f);
+        btnNextMonth.setEnabled(canNext);
+        btnNextMonth.setAlpha(canNext ? 1f : 0.3f);
+
         gridContribution.removeAllViews();
-        int size = dp(14);
-        int gap = dp(2);
-        int total = 0;
-        for (int count : counts) {
-            View cell = new View(requireContext());
-            GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
-            lp.width = size;
-            lp.height = size;
-            lp.setMargins(gap, gap, gap, gap);
-            cell.setLayoutParams(lp);
-            cell.setBackgroundColor(levelColor(count));
-            gridContribution.addView(cell);
-            total += count;
+        // 요일 머리글
+        for (String name : new String[]{"일", "월", "화", "수", "목", "금", "토"}) {
+            TextView header = calendarCell(name, 24);
+            header.setTextColor(Color.parseColor("#999999"));
+            header.setTextSize(11);
+            gridContribution.addView(header);
         }
-        tvContributionTotal.setText("최근 " + WEEKS + "주 · 총 " + total + "회 기여");
-        tvStreak.setText(currentStreak(counts) + "일 연속 기여");
+        // 1일 앞의 빈칸 (일요일=0칸 … 토요일=6칸)
+        int blanks = shownMonth.atDay(1).getDayOfWeek().getValue() % 7;
+        for (int i = 0; i < blanks; i++) gridContribution.addView(calendarCell("", 36));
+
+        int attendedCount = 0;
+        for (int d = 1; d <= shownMonth.lengthOfMonth(); d++) {
+            long day = shownMonth.atDay(d).toEpochDay();
+            TextView cell = calendarCell(String.valueOf(d), 36);
+            if (attendedDays.contains(day)) {
+                cell.setBackground(dayCircle(green, 0));          // 출석한 날
+                cell.setTextColor(Color.WHITE);
+                attendedCount++;
+            } else if (day == today) {
+                cell.setBackground(dayCircle(Color.TRANSPARENT, green)); // 오늘 (아직 출석 전)
+            } else if (day > today) {
+                cell.setTextColor(Color.parseColor("#C4C7CC"));   // 아직 안 온 날
+            }
+            gridContribution.addView(cell);
+        }
+        tvContributionTotal.setText(shownMonth.getMonthValue() + "월 · " + attendedCount + "일 출석");
     }
 
-    // 오늘(배열 맨 끝)부터 거꾸로 세어 기여가 이어진 날 수
-    private int currentStreak(int[] counts) {
-        int streak = 0;
-        for (int i = counts.length - 1; i >= 0 && counts[i] > 0; i--) streak++;
-        return streak;
+    // 달력 한 칸: 가로는 7칸이 카드 너비를 똑같이 나눠 가짐
+    private TextView calendarCell(String text, int heightDp) {
+        TextView cell = new TextView(requireContext());
+        GridLayout.LayoutParams lp = new GridLayout.LayoutParams(
+                GridLayout.spec(GridLayout.UNDEFINED), GridLayout.spec(GridLayout.UNDEFINED, 1f));
+        lp.width = 0;
+        lp.height = dp(heightDp);
+        cell.setLayoutParams(lp);
+        cell.setGravity(Gravity.CENTER);
+        cell.setTextSize(12);
+        cell.setTextColor(Color.parseColor("#333333"));
+        cell.setText(text);
+        return cell;
     }
 
-    private int levelColor(int count) {
-        if (count == 0) return Color.parseColor("#E6E8EC");
-        if (count <= 1) return Color.parseColor("#C6E7C9");
-        if (count <= 3) return Color.parseColor("#7CC489");
-        return Color.parseColor("#3F8F4E");
-    }
-
-    private int[] makeDummyContributions() {
-        int[] counts = new int[DAYS];
-        Random random = new Random(1);
-        for (int i = 0; i < DAYS; i++) counts[i] = random.nextInt(5);
-        return counts;
+    // 칸 가운데에 놓이는 동그라미 (칸이 가로로 길어도 찌그러지지 않게 크기 고정)
+    private android.graphics.drawable.Drawable dayCircle(int fillColor, int strokeColor) {
+        GradientDrawable oval = new GradientDrawable();
+        oval.setShape(GradientDrawable.OVAL);
+        oval.setColor(fillColor);
+        if (strokeColor != 0) oval.setStroke(dp(2), strokeColor);
+        LayerDrawable layer = new LayerDrawable(new android.graphics.drawable.Drawable[]{oval});
+        layer.setLayerSize(0, dp(30), dp(30));
+        layer.setLayerGravity(0, Gravity.CENTER);
+        return layer;
     }
 
     private static long getLong(DocumentSnapshot doc, String field) {

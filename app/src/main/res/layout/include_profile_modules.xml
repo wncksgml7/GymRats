@@ -6,7 +6,7 @@
             android:orientation="vertical"
             android:paddingBottom="16dp">
 
-            <!-- 커뮤니티 기여 그래프 -->
+            <!-- 출석 달력 -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardContribution"
                 android:layout_width="match_parent"
@@ -37,14 +37,14 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="커뮤니티 기여"
+                                android:text="출석 달력"
                                 android:textSize="16sp"
                                 android:textStyle="bold" />
 
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="게시글 · 후기 · 댓글 · 평가"
+                                android:text="홈에서 출석하기를 누른 날"
                                 android:textColor="#777777"
                                 android:textSize="11sp" />
                         </LinearLayout>
@@ -56,29 +56,62 @@
                             android:background="#EEF0FF"
                             android:paddingHorizontal="10dp"
                             android:paddingVertical="4dp"
-                            android:text="0일 연속 기여"
+                            android:text="0일 연속 출석"
                             android:textColor="#4A5BD4"
                             android:textSize="12sp" />
                     </LinearLayout>
 
-                    <!-- 칸은 코드에서 채웁니다 (12주 × 7일) -->
-                    <GridLayout
-                        android:id="@+id/gridContribution"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:columnCount="12"
-                        android:orientation="vertical"
-                        android:rowCount="7" />
+                <!-- 달 이동: ‹ 2026년 12월 › -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:gravity="center"
+                    android:orientation="horizontal">
 
                     <TextView
-                        android:id="@+id/tvContributionTotal"
+                        android:id="@+id/btnPrevMonth"
+                        android:layout_width="40dp"
+                        android:layout_height="32dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:gravity="center"
+                        android:text="‹"
+                        android:textSize="22sp" />
+
+                    <TextView
+                        android:id="@+id/tvCalendarMonth"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:text="최근 12주 · 총 0회 기여"
-                        android:textColor="#777777"
-                        android:textSize="11sp" />
+                        android:layout_marginHorizontal="12dp"
+                        android:text="2026년 12월"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/btnNextMonth"
+                        android:layout_width="40dp"
+                        android:layout_height="32dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:gravity="center"
+                        android:text="›"
+                        android:textSize="22sp" />
+                </LinearLayout>
+
+                <!-- 요일 머리글과 날짜 칸은 코드에서 채웁니다 (7칸씩 한 주) -->
+                <GridLayout
+                    android:id="@+id/gridContribution"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:columnCount="7" />
+                <TextView
+                    android:id="@+id/tvContributionTotal"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="0일 출석"
+                    android:textColor="#777777"
+                    android:textSize="11sp" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
