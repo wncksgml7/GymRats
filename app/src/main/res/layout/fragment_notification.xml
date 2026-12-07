@@ -50,6 +50,24 @@
 
     </LinearLayout>
 
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="end|center_vertical"
+        android:orientation="horizontal">
+        <Button
+            android:id="@+id/toggleExamples"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="예시 알림 보기" />
+        <Button
+            android:id="@+id/resetExamples"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="예시 초기화"
+            android:visibility="gone" />
+    </LinearLayout>
+
     <!-- 알림 목록 스크롤 -->
     <ScrollView
         android:layout_width="match_parent"

@@ -45,6 +45,50 @@ public class NotificationFragment extends Fragment {
     private FirebaseFirestore db;
     private ListenerRegistration notificationListener;
 
+    private boolean examples;
+    private int exampleRequest;
+    private final java.util.Set<String> readExamples = new java.util.HashSet<>();
+
+    private enum Example {
+        REVIEW("review", "내 운동법에 별점 5점 후기가 등록됐어요.", "방금 전", true, false),
+        FOLLOW("follow", "새 회원이 나를 팔로우했어요.", "오늘", true, false),
+        REPLY("reply", "내 댓글에 답글이 달렸어요.", "오늘", true, true),
+        POST("new_post", "팔로우한 회원이 새 운동법을 올렸어요.", "어제", false, false),
+        CUP("world_cup_rank", "내 운동법이 월드컵에서 2위를 차지했어요.", "어제", false, false),
+        COMMENT("comment", "내 운동법에 댓글이 달렸어요.", "이틀 전", false, true);
+
+        final String type, message, time;
+        final boolean today, initiallyRead;
+        Example(String type, String message, String time, boolean today, boolean initiallyRead) {
+            this.type = type;
+            this.message = message;
+            this.time = time;
+            this.today = today;
+            this.initiallyRead = initiallyRead;
+        }
+    }
+
+    @Override public void onCreate(@Nullable Bundle state) {
+        super.onCreate(state);
+        resetExampleReads();
+        if (state != null) {
+            examples = state.getBoolean("examples");
+            ArrayList<String> saved = state.getStringArrayList("readExamples");
+            if (saved != null) { readExamples.clear(); readExamples.addAll(saved); }
+        }
+    }
+
+    @Override public void onSaveInstanceState(@NonNull Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putBoolean("examples", examples);
+        out.putStringArrayList("readExamples", new ArrayList<>(readExamples));
+    }
+
+    private void resetExampleReads() {
+        readExamples.clear();
+        for (Example e : Example.values()) if (e.initiallyRead) readExamples.add(e.name());
+    }
+
     // 읽지 않은 알림의 Firestore 문서 목록
     private final ArrayList<DocumentReference> unreadRefs =
             new ArrayList<>();
@@ -79,9 +123,13 @@ public class NotificationFragment extends Fragment {
         );
 
         // 모두 읽음
-        binding.btnReadAll.setOnClickListener(v ->
-                markAllAsRead()
-        );
+        binding.btnReadAll.setOnClickListener(v -> {
+            if (!examples) { markAllAsRead(); return; }
+            for (Example e : Example.values()) readExamples.add(e.name());
+            renderExamples();
+        });
+        binding.toggleExamples.setOnClickListener(v -> { examples = !examples; switchInbox(); });
+        binding.resetExamples.setOnClickListener(v -> { resetExampleReads(); renderExamples(); });
 
         if (android.os.Build.VERSION.SDK_INT >= 33 &&
                 requireContext().checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
@@ -89,8 +137,55 @@ public class NotificationFragment extends Fragment {
             requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 34);
         }
 
-        // Firestore 알림 조회
-        loadNotifications();
+        switchInbox();
+    }
+
+    private void switchInbox() {
+        exampleRequest++;
+        if (notificationListener != null) { notificationListener.remove(); notificationListener = null; }
+        unreadRefs.clear();
+        binding.todayContainer.removeAllViews();
+        binding.previousContainer.removeAllViews();
+        binding.toggleExamples.setText(examples ? "내 알림으로" : "예시 알림 보기");
+        binding.resetExamples.setVisibility(examples ? View.VISIBLE : View.GONE);
+        binding.btnReadAll.setEnabled(true);
+        if (examples) renderExamples(); else loadNotifications();
+    }
+
+    private void renderExamples() {
+        binding.todayContainer.removeAllViews();
+        binding.previousContainer.removeAllViews();
+        for (Example e : Example.values()) {
+            addNotification(e.today ? binding.todayContainer : binding.previousContainer,
+                    getIcon(e.type), e.message, e.time, !readExamples.contains(e.name()), () -> {
+                        readExamples.add(e.name());
+                        renderExamples();
+                        boolean profile = e == Example.FOLLOW;
+                        boolean cup = e == Example.CUP;
+                        String kind = profile ? "프로필" : cup ? "월드컵 랭킹" : "게시글";
+                        new androidx.appcompat.app.AlertDialog.Builder(requireContext())
+                                .setTitle("예시 알림")
+                                .setMessage(e.message + "\n\n이 종류의 알림은 " + kind + " 화면으로 이동해요.")
+                                .setNegativeButton("닫기", null)
+                                .setPositiveButton(kind + " 예시 열기", (d, w) -> openExample(e))
+                                .show();
+                    });
+        }
+    }
+
+    private void openExample(Example e) {
+        int request = ++exampleRequest;
+        boolean cup = e == Example.CUP;
+        boolean profile = e == Example.FOLLOW;
+        Query query = profile ? db.collection("publicProfiles")
+                : db.collection(cup ? "worldCups" : "posts").whereEqualTo("status", "published");
+        query.limit(1).get().addOnCompleteListener(task -> {
+            if (binding == null || !examples || request != exampleRequest) return;
+            if (!task.isSuccessful()) { showToast("예시 화면을 불러오지 못했어요."); return; }
+            if (task.getResult().isEmpty()) { showToast("열 수 있는 예시 데이터가 아직 없어요."); return; }
+            String id = task.getResult().getDocuments().get(0).getId();
+            openTarget(e.type, cup ? id : null, profile || cup ? null : id, profile ? id : null);
+        });
     }
 
     private void loadNotifications() {
@@ -114,7 +209,7 @@ public class NotificationFragment extends Fragment {
                 )
                 .addSnapshotListener((snapshot, error) -> {
 
-                    if (binding == null) return;
+                    if (binding == null || examples) return;
 
                     if (error != null) {
                         Log.e("NOTIFICATION",
@@ -168,7 +263,13 @@ public class NotificationFragment extends Fragment {
                                 message == null ? "" : message,
                                 formatTime(createdAt),
                                 unread,
-                                document
+                                () -> {
+                                    if (unread) document.getReference().update("isRead", true)
+                                            .addOnFailureListener(e -> Log.w("NOTIFICATION", "읽음 처리 실패", e));
+                                    String actor = document.getString("actorId");
+                                    if (actor == null) actor = document.getString("fromUid");
+                                    openTarget(type, document.getString("cupId"), document.getString("postId"), actor);
+                                }
                         );
                     }
                 });
@@ -181,7 +282,7 @@ public class NotificationFragment extends Fragment {
             String message,
             String time,
             boolean unread,
-            DocumentSnapshot document) {
+            Runnable onOpen) {
 
         ItemNotificationBinding item =
                 ItemNotificationBinding.inflate(
@@ -192,39 +293,26 @@ public class NotificationFragment extends Fragment {
 
         item.tvIcon.setText(icon);
         item.tvTitle.setText(message);
-        item.tvTime.setText(time);
+        item.tvTime.setText(time + (unread ? " · 안 읽음" : " · 읽음"));
 
         item.unreadDot.setVisibility(
                 unread ? View.VISIBLE : View.GONE
         );
 
-        // 개별 알림 읽음 처리
-        item.notificationRow.setOnClickListener(v -> {
-
-            if (unread) {
-                document.getReference().update("isRead", true)
-                        .addOnFailureListener(e -> Log.w("NOTIFICATION", "읽음 처리 실패", e));
-            }
-            openTarget(document);
-        });
+        item.notificationRow.setOnClickListener(v -> onOpen.run());
 
         container.addView(item.getRoot());
     }
 
-    private void openTarget(DocumentSnapshot document) {
+    private void openTarget(String type, String cup, String post, String uid) {
         NavController nav = NavHostFragment.findNavController(this);
         if (nav.getCurrentDestination() == null ||
                 nav.getCurrentDestination().getId() != R.id.notificationFragment) return;
-        String type = document.getString("type");
-        String cup = document.getString("cupId");
-        String post = document.getString("postId");
         if (("world_cup_winner".equals(type) || "world_cup_rank".equals(type)) && cup != null) {
             Bundle args = new Bundle();
             args.putString("cupId", cup);
             nav.navigate(R.id.worldCupRankingFragment, args);
         } else if ("follow".equals(type)) {
-            String uid = document.getString("actorId");
-            if (uid == null) uid = document.getString("fromUid");
             if (uid == null || uid.isEmpty()) { showToast("연결된 회원 정보가 없습니다."); return; }
             nav.navigate(Uri.parse("gymrats://author").buildUpon().appendPath(uid).build());
         } else if (post != null && !post.isEmpty()) {
@@ -362,6 +450,7 @@ public class NotificationFragment extends Fragment {
             notificationListener = null;
         }
 
+        exampleRequest++;
         unreadRefs.clear();
         binding = null;
 
