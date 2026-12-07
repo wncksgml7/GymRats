@@ -51,6 +51,7 @@
             android:id="@+id/authorProfileFragment"
             android:name="com.gymrats.ui.community.AuthorProfileFragment"
             android:label="작성자 프로필">
+            <deepLink app:uri="gymrats://author/{userId}" />
 
             <argument
                 android:name="userId"

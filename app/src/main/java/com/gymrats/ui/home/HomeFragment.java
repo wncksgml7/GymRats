@@ -40,6 +40,8 @@ public class HomeFragment extends Fragment {
     private FirebaseAuth auth;
     private DocumentReference widgetRef;
     private DailyMissionCard dailyMissionCard;
+    private TodayRoutineCard todayRoutine;
+    private TimerScreen timerDialog;
 
     private static final String PREFS = "gymrats_home_widgets";
     private static final String ADDED = "workout_timer_added";
@@ -185,6 +187,7 @@ public class HomeFragment extends Fragment {
 
         widgetContainer = view.findViewById(R.id.widgetContainer);
         routineWidget = view.findViewById(R.id.routineWidget);
+        todayRoutine = new TodayRoutineCard((LinearLayout) routineWidget, this::workoutElapsed);
         ScrollView scrollView = view.findViewById(R.id.homeScrollView);
 
         scrollView.setOnTouchListener((v, event) -> {
@@ -199,6 +202,9 @@ public class HomeFragment extends Fragment {
 
         view.findViewById(R.id.btnAddWidget)
                 .setOnClickListener(v -> showWidgetSheet());
+
+        view.findViewById(R.id.openHomeWorldCup).setOnClickListener(v ->
+                NavHostFragment.findNavController(this).navigate(android.net.Uri.parse("gymrats://worldcups")));
 
         // 홈 화면 우측 상단의 알림 아이콘 클릭 시 알림 화면으로 이동
         view.findViewById(R.id.btnNotification).setOnClickListener(v ->
@@ -682,7 +688,10 @@ public class HomeFragment extends Fragment {
         pauseButton = timerCard.findViewById(R.id.btnTimerPause);
         resetButton = timerCard.findViewById(R.id.btnTimerReset);
 
-        startButton.setOnClickListener(v -> startTimer());
+        startButton.setOnClickListener(v -> {
+            startTimer();
+            expandTimer(false);
+        });
         pauseButton.setOnClickListener(v -> pauseTimer());
         resetButton.setOnClickListener(v -> resetTimer());
 
@@ -738,18 +747,40 @@ public class HomeFragment extends Fragment {
         updateButtons();
     }
 
-    private void renderTimer() {
+    private long workoutElapsed() {
+        return elapsedBeforeStart + (timerRunning
+                ? Math.max(0L, SystemClock.elapsedRealtime() - startedAt) : 0L);
+    }
 
-        if (timerText == null) return;
+    private void expandTimer(boolean rest) {
+        if (timerDialog != null) return;
+        timerDialog = new TimerScreen(requireContext(), rest, () -> {
+            if (rest) (restRunning ? btnRestPause : btnRestStart).performClick();
+            else if (timerRunning) pauseTimer();
+            else startTimer();
+            refreshExpandedTimer();
+        }, () -> {
+            if (rest) btnRestReset.performClick();
+            else resetTimer();
+        }, restTimeButtons);
+        timerDialog.setOnDismissListener(d -> timerDialog = null);
+        refreshExpandedTimer();
+        timerDialog.show();
+    }
 
-        long elapsed = elapsedBeforeStart;
-
-        if (timerRunning) {
-            elapsed += SystemClock.elapsedRealtime() - startedAt;
+    private void refreshExpandedTimer() {
+        if (timerDialog == null) return;
+        if (timerDialog.rest) {
+            timerDialog.render(tvRestTime.getText(), restRunning,
+                    restRemainingMs == restSelectedSeconds * 1000L, restSelectedSeconds);
+        } else {
+            timerDialog.render(timerText.getText(), timerRunning, workoutElapsed() == 0, 0);
         }
+    }
 
-        long seconds = elapsed / 1000L;
-
+    private void renderTimer() {
+        if (timerText == null) return;
+        long seconds = workoutElapsed() / 1000L;
         timerText.setText(String.format(
                 Locale.getDefault(),
                 "%02d:%02d:%02d",
@@ -757,6 +788,7 @@ public class HomeFragment extends Fragment {
                 (seconds % 3600L) / 60L,
                 seconds % 60L
         ));
+        if (timerDialog != null && !timerDialog.rest) refreshExpandedTimer();
     }
 
     private void updateButtons() {
@@ -825,6 +857,7 @@ public class HomeFragment extends Fragment {
             restRunning = true;
             saveRestState();
             startRestTicker();
+            expandTimer(true);
         });
         btnRestPause.setOnClickListener(v -> {
             if (!restRunning) return;
@@ -870,6 +903,7 @@ public class HomeFragment extends Fragment {
                             selected ? 0xFF5B6BD5 : 0xFFF3F4F6));
             restTimeButtons[i].setTextColor(selected ? 0xFFFFFFFF : 0xFF777777);
         }
+        if (timerDialog != null && timerDialog.rest) refreshExpandedTimer();
     }
 
     private void saveRestState() {
@@ -1104,6 +1138,7 @@ public class HomeFragment extends Fragment {
     @Override
     public void onResume() {
         super.onResume();
+        if (todayRoutine != null) todayRoutine.resume();
         if (dailyMissionCard != null) dailyMissionCard.resume();
 
         if (timerRunning && timerText != null) {
@@ -1117,6 +1152,7 @@ public class HomeFragment extends Fragment {
 
     @Override
     public void onPause() {
+        if (todayRoutine != null) todayRoutine.pause();
         if (dailyMissionCard != null) dailyMissionCard.pause();
         handler.removeCallbacks(ticker);
         restHandler.removeCallbacks(restTicker);
@@ -1133,6 +1169,12 @@ public class HomeFragment extends Fragment {
 
     @Override
     public void onDestroyView() {
+        if (timerDialog != null) {
+            timerDialog.setOnDismissListener(null);
+            timerDialog.dismiss();
+            timerDialog = null;
+        }
+        if (todayRoutine != null) { todayRoutine.close(); todayRoutine = null; }
         if (dailyMissionCard != null) { dailyMissionCard.close(); dailyMissionCard = null; }
 
         handler.removeCallbacks(ticker);

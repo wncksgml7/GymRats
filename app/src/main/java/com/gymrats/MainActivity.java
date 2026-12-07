@@ -69,6 +69,12 @@ public class MainActivity extends AppCompatActivity {
                 navController
         );
 
+        com.gymrats.ui.notification.GymPushService.registerDevice();
+        String notificationOwner = getIntent().getStringExtra("notificationOwner");
+        if (savedInstanceState == null && notificationOwner != null && notificationOwner.equals(FirebaseAuth.getInstance().getUid())) {
+            navController.navigate(R.id.notificationFragment);
+        }
+
         // Community 상단 탭
         View communityTabs = findViewById(R.id.communityTabs);
 
@@ -146,10 +152,9 @@ public class MainActivity extends AppCompatActivity {
 
         // 대체 운동법 탭
         btnExerciseFeed.setOnClickListener(v -> {
-            navController.popBackStack(
-                    R.id.communityFragment,
-                    false
-            );
+            if (!navController.popBackStack(R.id.communityFragment, false)) {
+                navController.navigate(R.id.communityGraph);
+            }
         });
     }
 

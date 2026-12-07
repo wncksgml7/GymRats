@@ -30,9 +30,21 @@ public class WorldCupFragment extends Fragment {
     private final Runnable refreshClock = new Runnable() {
         @Override public void run() {
             if (getView() != null) render(getView());
-            clock.postDelayed(this, 30000);
+            scheduleRefresh();
         }
     };
+
+    private void scheduleRefresh() {
+        clock.removeCallbacks(refreshClock);
+        if (!isResumed()) return;
+        long now = System.currentTimeMillis();
+        long delay = 30000L;
+        for (com.google.firebase.firestore.DocumentSnapshot cup : cups) {
+            long untilStart = time(cup, "startAt") - now;
+            if (untilStart > 0) delay = Math.min(delay, untilStart);
+        }
+        clock.postDelayed(refreshClock, delay);
+    }
 
     @Override public void onViewCreated(@NonNull View view, @Nullable Bundle state) {
         operator = false; loaded = false; loadError = null;
@@ -50,6 +62,7 @@ public class WorldCupFragment extends Fragment {
                     cups = snapshot == null ? new java.util.ArrayList<>() : new java.util.ArrayList<>(snapshot.getDocuments());
                     cups.sort((a, b) -> Long.compare(time(b, "startAt"), time(a, "startAt")));
                     render(view);
+                    scheduleRefresh();
                 });
     }
     private long time(com.google.firebase.firestore.DocumentSnapshot cup, String key) {
