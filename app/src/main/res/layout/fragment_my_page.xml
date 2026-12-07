@@ -74,7 +74,8 @@
                     android:layout_height="56dp"
                     android:layout_gravity="center"
                     android:contentDescription="프로필 사진"
-                    android:src="@android:drawable/sym_def_app_icon" />
+                    android:src="@android:drawable/sym_def_app_icon"
+                    android:background="?attr/selectableItemBackgroundBorderless"/>
             </FrameLayout>
 
             <LinearLayout
@@ -90,7 +91,8 @@
                     android:layout_height="wrap_content"
                     android:text="닉네임"
                     android:textSize="18sp"
-                    android:textStyle="bold" />
+                    android:textStyle="bold"
+                    android:background="?attr/selectableItemBackground" />
 
                 <TextView
                     android:id="@+id/tvBio"
@@ -98,7 +100,8 @@
                     android:layout_height="wrap_content"
                     android:text="한 줄 소개"
                     android:textColor="#777777"
-                    android:textSize="12sp" />
+                    android:textSize="12sp"
+                    android:background="?attr/selectableItemBackground" />
 
                 <TextView
                     android:id="@+id/tvPoints"
