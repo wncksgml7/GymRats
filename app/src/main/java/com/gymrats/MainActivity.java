@@ -68,6 +68,17 @@ public class MainActivity extends AppCompatActivity {
                 bottomNavigation,
                 navController
         );
+        // Home always opens Home, even if a shortcut left a saved nested stack.
+        bottomNavigation.setOnItemSelectedListener(item -> {
+            if (item.getItemId() == R.id.homeFragment) {
+                openHome();
+                return true;
+            }
+            return NavigationUI.onNavDestinationSelected(item, navController);
+        });
+        bottomNavigation.setOnItemReselectedListener(item -> {
+            if (item.getItemId() == R.id.homeFragment) openHome();
+        });
 
         com.gymrats.ui.notification.GymPushService.registerDevice();
         String notificationOwner = getIntent().getStringExtra("notificationOwner");
@@ -100,6 +111,7 @@ public class MainActivity extends AppCompatActivity {
                                     || currentId == R.id.announcementListFragment
                                     || currentId == R.id.announcementDetailFragment
                                     || currentId == R.id.announcementCreateFragment
+                                    || currentId == R.id.worldCupArchiveFragment
                                     || currentId == R.id.worldCupRankingFragment ? View.GONE : View.VISIBLE);
 
                     boolean isCommunityScreen =
@@ -176,5 +188,20 @@ public class MainActivity extends AppCompatActivity {
             bars.setSystemBarsBehavior(previousBarsBehavior);
         }
         worldCupFullscreen = fullscreen;
+    }
+    private void openHome() {
+        if (navController.getCurrentDestination() != null
+                && navController.getCurrentDestination().getId() == R.id.homeFragment) return;
+        if (!navController.popBackStack(R.id.homeFragment, false)) {
+            navController.navigate(R.id.homeFragment, null, new NavOptions.Builder()
+                    .setPopUpTo(navController.getGraph().getId(), false)
+                    .setLaunchSingleTop(true).build());
+        }
+    }
+
+    public void openWorldCupFromHome() {
+        navController.navigate(R.id.communityGraph, null, new NavOptions.Builder()
+                .setPopUpTo(R.id.homeFragment, false).setLaunchSingleTop(true).build());
+        navController.navigate(R.id.worldCupFragment);
     }
 }

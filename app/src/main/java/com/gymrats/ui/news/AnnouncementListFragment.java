@@ -32,6 +32,7 @@ public class AnnouncementListFragment extends Fragment {
     private void load(View view) {
         if (loading) return; loading = true;
         TextView status = view.findViewById(R.id.newsStatus); Button more = view.findViewById(R.id.newsMore);
+        status.setVisibility(View.VISIBLE);
         status.setText("소식을 불러오는 중…"); more.setEnabled(false);
         Query query = AnnouncementRepository.latest().limit(20);
         if (cursor != null) query = query.startAfter(cursor);
@@ -45,7 +46,8 @@ public class AnnouncementListFragment extends Fragment {
             LinearLayout rows = view.findViewById(R.id.newsItems);
             for (DocumentSnapshot post : task.getResult()) NewsViews.row(this, rows, post, false);
             if (!task.getResult().isEmpty()) cursor = task.getResult().getDocuments().get(task.getResult().size() - 1);
-            status.setText(rows.getChildCount() == 0 ? "아직 등록된 공지가 없습니다." : "월드컵 결과부터 업데이트까지, GymRats의 새로운 소식");
+            status.setText(rows.getChildCount() == 0 ? "아직 등록된 공지가 없습니다." : "");
+            status.setVisibility(rows.getChildCount() == 0 ? View.VISIBLE : View.GONE);
             more.setText("이전 소식 더 보기"); more.setVisibility(task.getResult().size() == 20 ? View.VISIBLE : View.GONE);
         });
     }

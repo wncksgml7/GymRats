@@ -83,7 +83,8 @@ public class PostAdapter
         double rating = ratingAverage == null ? 0 : ratingAverage;
         holder.likes.setText(formatCount(likes));
         holder.comments.setText(formatCount(comments));
-        holder.rating.setText(String.format(Locale.getDefault(), "%.1f", rating));
+        holder.rating.setText(String.format(Locale.getDefault(), "%.1f (%d)", rating,
+                reviewCount == null ? 0L : reviewCount));
         holder.likes.setContentDescription(holder.itemView.getContext().getString(R.string.post_likes_description, likes));
         holder.comments.setContentDescription(holder.itemView.getContext().getString(R.string.post_comments_description, comments));
         holder.rating.setContentDescription(holder.itemView.getContext().getString(

@@ -123,8 +123,47 @@ final class WorldCupComments implements DefaultLifecycleObserver {
         date.setTextColor(0xFF8991A1);
         TextView content = text(card, comment.getString("content"), 15); content.setTextIsSelectable(true);
         content.setLineSpacing(0, 1.3f);
+        if (uid != null && uid.equals(FirebaseAuth.getInstance().getUid())) {
+            Button manage = new Button(fragment.requireContext()); manage.setText("수정 · 삭제");
+            card.addView(manage, new LinearLayout.LayoutParams(-2, dp(40)));
+            manage.setOnClickListener(v -> {
+                androidx.appcompat.widget.PopupMenu menu = new androidx.appcompat.widget.PopupMenu(
+                        new androidx.appcompat.view.ContextThemeWrapper(fragment.requireContext(), R.style.GymRatsPostPopupTheme), manage);
+                menu.getMenu().add("수정").setOnMenuItemClickListener(item -> {
+                    EditText editor = new EditText(fragment.requireContext());
+                    LinearLayout fields = new LinearLayout(fragment.requireContext());
+                    fields.setOrientation(LinearLayout.VERTICAL);
+                    fields.setPadding(dp(20), 0, dp(20), 0);
+                    com.gymrats.ui.common.EditFieldLabel.add(fields, "내용");
+                    fields.addView(editor);
+                    editor.setText(comment.getString("content"));
+                    editor.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(1000)});
+                    AlertDialog dialog = new AlertDialog.Builder(fragment.requireContext()).setTitle("댓글 수정")
+                            .setView(fields).setNegativeButton("취소", null).setPositiveButton("저장", null).create();
+                    dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(save ->
+                            WorldCupCommentRepository.edit(comment.getReference(), editor.getText().toString())
+                                    .addOnCompleteListener(result -> {
+                                        if (!alive) return;
+                                        if (result.isSuccessful()) dialog.dismiss(); else showError(result.getException());
+                                    })));
+                    dialog.show(); return true;
+                });
+                menu.getMenu().add("삭제").setOnMenuItemClickListener(item -> {
+                    new AlertDialog.Builder(fragment.requireContext()).setMessage("댓글을 삭제할까요?")
+                            .setNegativeButton("취소", null).setPositiveButton("삭제", (dialog, which) ->
+                                    WorldCupCommentRepository.delete(comment.getReference()).addOnCompleteListener(result -> {
+                                        if (alive && !result.isSuccessful()) showError(result.getException());
+                                    })).show(); return true;
+                });
+                menu.show();
+            });
+        }
         View divider = new View(fragment.requireContext()); divider.setBackgroundColor(0xFFE6E8EF);
         rows.addView(divider, new LinearLayout.LayoutParams(-1, dp(1)));
+    }
+    private void showError(Exception error) {
+        new AlertDialog.Builder(fragment.requireContext()).setMessage(WorldCupCommentRepository.error(error))
+                .setPositiveButton("확인", null).show();
     }
     private void showAuthor(TextView view, String name, String winner) {
         String badge = "  ·  (" + (winner == null ? "우승 후보" : winner) + ")";

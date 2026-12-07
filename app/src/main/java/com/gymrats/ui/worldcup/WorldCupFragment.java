@@ -47,6 +47,10 @@ public class WorldCupFragment extends Fragment {
     }
 
     @Override public void onViewCreated(@NonNull View view, @Nullable Bundle state) {
+        boolean archive = getArguments() != null && getArguments().getBoolean("archive");
+        view.findViewById(R.id.cupArchiveHeader).setVisibility(archive ? View.VISIBLE : View.GONE);
+        view.findViewById(R.id.btnCupArchiveBack).setOnClickListener(v ->
+                NavHostFragment.findNavController(this).popBackStack());
         operator = false; loaded = false; loadError = null;
         rewardRetries.clear();
         render(view);
@@ -74,9 +78,6 @@ public class WorldCupFragment extends Fragment {
         boolean archive = getArguments() != null && getArguments().getBoolean("archive");
         long now = System.currentTimeMillis();
         if (archive) {
-            button(content, "‹ 돌아가기", () -> NavHostFragment.findNavController(this).popBackStack());
-            text(content, "지난 월드컵", 28, true);
-            text(content, "종료된 대진도 다시 플레이할 수 있어요.", 14, false);
             boolean hasEnded = false;
             for (com.google.firebase.firestore.DocumentSnapshot cup : cups)
                 if (WorldCupRepository.ended(cup, now)) {
@@ -168,11 +169,9 @@ public class WorldCupFragment extends Fragment {
             boolean ended = "ENDED".equals(cup.getString("competitionStatus"));
             if (ended && operator && rewardRetries.add(cup.getId()))
                 WorldCupStore.finalizeCup(cup.getId());
-            text(card, ended ? "종료 · 다시 플레이" : candidates.size() + "강 · 진행 중", 14, false);
-            if (ended) text(card, "다시 플레이해도 공식 랭킹에는 반영되지 않습니다.", 13, false);
-            String winner = requireContext().getSharedPreferences("world_cup", Context.MODE_PRIVATE)
-                    .getString("winner_" + cup.getId(), "");
-            if (!winner.isEmpty()) text(card, "내 우승작  " + winner, 14, false);
+            if (ended) {
+                text(card, "종료 후 플레이는 공식 랭킹에 반영되지 않습니다.", 13, false);
+            } else text(card, candidates.size() + "강 · 진행 중", 14, false);
             playButton(card, cup.getId());
             button(card, ended ? "최종 랭킹 보기" : "전체 랭킹 보기", () -> {
                 Bundle args = new Bundle(); args.putString("cupId", cup.getId());
@@ -253,15 +252,39 @@ public class WorldCupFragment extends Fragment {
         image.setContentDescription("월드컵 운동 썸네일");
         parent.addView(image, new LinearLayout.LayoutParams(-1, dp(144))); image.load(null); return image;
     }
-    private void text(LinearLayout parent, String value, int size, boolean bold) {
+    private TextView text(LinearLayout parent, String value, int size, boolean bold) {
         TextView text = new TextView(requireContext()); text.setText(value); text.setTextSize(size);
         text.setTextColor(bold ? 0xFF202844 : 0xFF606A80);
         if (bold) text.setTypeface(null, Typeface.BOLD);
         text.setPadding(0, dp(12), 0, dp(6)); parent.addView(text);
+        return text;
     }
     private void button(LinearLayout parent, String label, Runnable action) {
-        Button button = new Button(requireContext()); button.setText(label); button.setAllCaps(false);
-        button.setMinHeight(dp(48)); parent.addView(button, new LinearLayout.LayoutParams(-1, -2));
+        androidx.appcompat.widget.AppCompatButton button =
+                new androidx.appcompat.widget.AppCompatButton(requireContext(), null, 0);
+        button.setText(label); button.setAllCaps(false);
+        boolean destructive = "월드컵 종료".equals(label);
+        boolean ranking = "최종 랭킹 보기".equals(label) || "전체 랭킹 보기".equals(label)
+                || "지난 월드컵  ›".equals(label);
+        int accent = destructive ? 0xFFB84C59 : ranking ? 0xFF20242C : 0xFF4169E1;
+        button.setTextColor(accent);
+        button.setTextSize(14);
+        button.setTypeface(androidx.core.content.res.ResourcesCompat.getFont(requireContext(), R.font.pretendard_semibold));
+        button.setSupportBackgroundTintList(null);
+        button.setElevation(0); button.setStateListAnimator(null);
+        button.setPadding(dp(16), dp(12), dp(16), dp(12));
+        GradientDrawable surface = new GradientDrawable();
+        surface.setCornerRadius(dp(14));
+        surface.setColor(destructive ? 0x08B84C59 : ranking ? 0x0820242C : 0x0C4169E1);
+        surface.setStroke(dp(1), destructive ? 0x30B84C59 : ranking ? 0x3020242C : 0x304169E1);
+        GradientDrawable mask = new GradientDrawable();
+        mask.setColor(0xFFFFFFFF); mask.setCornerRadius(dp(14));
+        button.setBackground(new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(destructive ? 0x18B84C59 : ranking ? 0x1820242C : 0x184169E1), surface, mask));
+        button.setMinHeight(dp(48)); button.setMinimumHeight(dp(48));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+        params.topMargin = dp(8);
+        parent.addView(button, params);
         button.setOnClickListener(v -> action.run());
     }
 }

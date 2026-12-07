@@ -204,7 +204,7 @@ public class HomeFragment extends Fragment {
                 .setOnClickListener(v -> showWidgetSheet());
 
         view.findViewById(R.id.openHomeWorldCup).setOnClickListener(v ->
-                NavHostFragment.findNavController(this).navigate(android.net.Uri.parse("gymrats://worldcups")));
+                ((com.gymrats.MainActivity) requireActivity()).openWorldCupFromHome());
 
         // 홈 화면 우측 상단의 알림 아이콘 클릭 시 알림 화면으로 이동
         view.findViewById(R.id.btnNotification).setOnClickListener(v ->
