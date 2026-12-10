@@ -72,6 +72,7 @@ import android.text.style.ForegroundColorSpan;
 import android.text.style.RelativeSizeSpan;
 import com.google.firebase.Timestamp;
 import java.text.SimpleDateFormat;
+import com.gymrats.ui.shop.ShopCatalog;
 
 public class MyPageFragment extends Fragment {
 
@@ -164,13 +165,9 @@ public class MyPageFragment extends Fragment {
         view.findViewById(R.id.ivProfile).setOnClickListener(v -> choosePhoto());
         view.findViewById(R.id.btnTrophyHistory).setOnClickListener(v -> showTrophyHistory());
 
-
-        // 아직 미구현인 것들은 준비중으로 표시
-        View.OnClickListener notReady = v ->
-                Toast.makeText(requireContext(), "준비 중입니다", Toast.LENGTH_SHORT).show();
-        view.findViewById(R.id.btnShop).setOnClickListener(notReady);
-
-
+        // 상점 열기
+        view.findViewById(R.id.btnShop).setOnClickListener(v ->
+                NavHostFragment.findNavController(this).navigate(R.id.shopFragment));
 
         view.findViewById(R.id.tvCollectionCount).setOnClickListener(v ->
                 NavHostFragment.findNavController(this).navigate(R.id.bookmarkCollectionsFragment));
@@ -450,6 +447,7 @@ public class MyPageFragment extends Fragment {
     private void bindProfile(DocumentSnapshot doc) {
         currentImagePath = doc.getString("profileImagePath");
         ProfileImageLoader.show(requireView().findViewById(R.id.ivProfile), currentImagePath);
+        ShopCatalog.showFrame(requireView().findViewById(R.id.ivProfileFrame), doc);
         String nickname = doc.getString("nickname");
         currentNickname = nickname == null ? "" : nickname;
         tvNickname.setText(currentNickname.isEmpty() ? "닉네임을 정해 주세요" : currentNickname);

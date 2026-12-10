@@ -4,8 +4,13 @@
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
         <ImageButton android:id="@+id/btnBack" android:layout_width="48dp" android:layout_height="48dp"
             android:background="?attr/selectableItemBackgroundBorderless" android:contentDescription="뒤로가기" android:src="@drawable/ic_arrow_back" />
-        <ImageView android:id="@+id/imageAuthorProfile" android:layout_width="80dp" android:layout_height="80dp"
-            android:layout_marginTop="12dp" android:contentDescription="프로필 사진" android:src="@android:drawable/ic_menu_myplaces" />
+        <!-- 프로필 사진 + 상점에서 착용한 테두리 (appliedItems.frame) -->
+        <FrameLayout android:layout_width="108dp" android:layout_height="108dp" android:layout_marginStart="-14dp">
+            <ImageView android:id="@+id/imageAuthorFrame" android:layout_width="match_parent" android:layout_height="match_parent"
+                android:contentDescription="@null" />
+            <ImageView android:id="@+id/imageAuthorProfile" android:layout_width="80dp" android:layout_height="80dp"
+                android:layout_gravity="center" android:contentDescription="프로필 사진" android:src="@android:drawable/ic_menu_myplaces" />
+        </FrameLayout>
         <TextView android:id="@+id/textAuthorNickname" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="12dp" android:text="프로필 불러오는 중" android:textSize="24sp" android:textStyle="bold" />
         <TextView android:id="@+id/textAuthorFollowCounts" android:layout_width="match_parent" android:layout_height="wrap_content"

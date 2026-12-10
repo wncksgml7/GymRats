@@ -33,6 +33,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import com.gymrats.ui.shop.ShopCatalog;
 
 /** Shared comments/reviews presentation; all writes still use PostInteractions. */
 final class PostDiscussion {
@@ -376,7 +377,9 @@ final class PostDiscussion {
             row.addView(profile, p);
             String uid = repository.userId();
             if (uid != null) repository.profile(uid).get().addOnSuccessListener(doc -> {
-                if (alive) PostDetailUi.avatar(profile, doc.getString("profileImagePath"));
+                if (!alive) return;
+                PostDetailUi.avatar(profile, doc.getString("profileImagePath"));
+                ShopCatalog.showFrameOver(profile, doc);
             });
         }
         EditText input = new EditText(root.getContext());
@@ -467,6 +470,7 @@ final class PostDiscussion {
             String nickname = profile.getString("nickname");
             name.setText(nickname == null || nickname.trim().isEmpty() ? "닉네임 미설정" : nickname);
             PostDetailUi.avatar(avatar, profile.getString("profileImagePath"));
+            ShopCatalog.showFrameOver(avatar, profile);
         };
         if (profiles.containsKey(uid)) bind.accept(profiles.get(uid));
         else repository.profile(uid).get().addOnSuccessListener(profile -> {

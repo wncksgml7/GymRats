@@ -23,6 +23,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import android.widget.ImageView;
+import com.gymrats.ui.shop.ShopCatalog;
 
 public class AuthorProfileFragment extends Fragment {
     private final Map<String, View> cards = new HashMap<>();
@@ -115,6 +117,7 @@ public class AuthorProfileFragment extends Fragment {
                         profileReady = false;
                         renderFollow(view);
                         ProfileImageLoader.show(view.findViewById(R.id.imageAuthorProfile), null);
+                        ((ImageView) view.findViewById(R.id.imageAuthorFrame)).setImageDrawable(null);
                         view.findViewById(R.id.moduleContainer).setVisibility(View.GONE);
                         stopPosts();
                         message(view, error == null ? "공개 프로필이 아직 없습니다." : "프로필을 불러오지 못했습니다.", true);
@@ -124,6 +127,7 @@ public class AuthorProfileFragment extends Fragment {
                     profileReady = true;
                     renderFollow(view);
                     ProfileImageLoader.show(view.findViewById(R.id.imageAuthorProfile), profile.getString("profileImagePath"));
+                    ShopCatalog.showFrame(view.findViewById(R.id.imageAuthorFrame), profile);
                     ((TextView) view.findViewById(R.id.textAuthorNickname)).setText(
                             nickname == null || nickname.trim().isEmpty() ? "닉네임 미설정" : nickname);
                     ((TextView) view.findViewById(R.id.textAuthorFollowCounts)).setText(String.format(
