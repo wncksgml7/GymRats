@@ -34,6 +34,7 @@ import androidx.appcompat.widget.PopupMenu;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import com.gymrats.ui.shop.ShopCatalog;
 
 @androidx.annotation.OptIn(markerClass = UnstableApi.class)
 public class PostDetailFragment extends Fragment {
@@ -592,6 +593,7 @@ public class PostDetailFragment extends Fragment {
                     authorButton.setEnabled(true);
                     authorButton.setContentDescription(authorName.getText() + " 프로필 보기");
                     if (profile != null) PostDetailUi.avatar(avatar, profile.getString("profileImagePath"));
+                    if (profile != null) ShopCatalog.showFrame(view.findViewById(R.id.imagePostAuthorFrame), profile);
 
                     // 공개 프로필 화면에 작성자 UID 전달
                     authorButton.setOnClickListener(v -> {

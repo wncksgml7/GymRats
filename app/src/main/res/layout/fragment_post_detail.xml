@@ -154,15 +154,26 @@
                             android:clickable="true"
                             android:focusable="true"
                             android:background="?attr/selectableItemBackground">
-                            <ImageView
-                                android:id="@+id/imagePostAuthor"
-                                android:layout_width="38dp"
-                                android:layout_height="38dp"
-                                android:padding="9dp"
-                                android:background="@drawable/detail_avatar"
-                                android:src="@drawable/detail_ic_person"
-                                android:importantForAccessibility="no"
-                                android:clipToOutline="true" />
+                            <!-- 작성자 사진 + 상점에서 착용한 테두리 (appliedItems.frame) -->
+                            <FrameLayout
+                                android:layout_width="52dp"
+                                android:layout_height="52dp">
+                                <ImageView
+                                    android:id="@+id/imagePostAuthorFrame"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="match_parent"
+                                    android:importantForAccessibility="no" />
+                                <ImageView
+                                    android:id="@+id/imagePostAuthor"
+                                    android:layout_width="38dp"
+                                    android:layout_height="38dp"
+                                    android:layout_gravity="center"
+                                    android:padding="9dp"
+                                    android:background="@drawable/detail_avatar"
+                                    android:src="@drawable/detail_ic_person"
+                                    android:importantForAccessibility="no"
+                                    android:clipToOutline="true" />
+                            </FrameLayout>
                             <LinearLayout
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
