@@ -25,7 +25,11 @@ public final class ShopCatalog {
 
     // 조원이 만든 아이템을 여기에 한 줄씩 추가
     public static final List<ShopItem> ITEMS = Arrays.asList(
-            new ShopItem("frame_sample_blue", FRAME, "파랑 테두리", 30, R.drawable.frame_sample_blue)
+            new ShopItem("frame_sample_blue", FRAME, "파랑 테두리", 30, R.drawable.frame_sample_blue),
+            new ShopItem("frame_flame", FRAME, "불꽃 테두리", 150, R.drawable.frame_flame),
+            new ShopItem("frame_neon", FRAME, "네온 테두리", 100, R.drawable.frame_neon),
+            new ShopItem("frame_laurel", FRAME, "월계관 테두리", 200, R.drawable.frame_laurel),
+            new ShopItem("frame_starlight", FRAME, "별빛 테두리", 250, R.drawable.frame_starlight)
     );
 
     private ShopCatalog() { }
