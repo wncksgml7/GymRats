@@ -1,6 +1,7 @@
 package com.gymrats.ui.community;
 
 import android.os.Bundle;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -99,8 +100,8 @@ public final class PostReportManagementFragment extends Fragment {
             binding.reportDecisionReason.setError("결정 사유를 입력해주세요."); return;
         }
         new AlertDialog.Builder(requireContext())
-                .setTitle(deletePost ? "게시글을 삭제할까요?" : "신고를 기각할까요?")
-                .setMessage("결정 후 작성자와 신고자에게 입력한 사유가 알림으로 전달됩니다.")
+                .setTitle("신고 처리 확인")
+                .setMessage("신고 처리를 확정하시겠습니까?")
                 .setNegativeButton("취소", null)
                 .setPositiveButton("결정", (dialog, which) -> decide(deletePost, reason)).show();
     }
@@ -114,8 +115,7 @@ public final class PostReportManagementFragment extends Fragment {
                 NavHostFragment.findNavController(this).navigateUp();
             } else {
                 busy = false; setActions(true);
-                Toast.makeText(requireContext(), task.getException() == null ? "처리에 실패했습니다."
-                        : task.getException().getMessage(), Toast.LENGTH_LONG).show();
+                Log.e("PostReportManagement", "Report decision failed", task.getException());
             }
         });
     }

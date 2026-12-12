@@ -43,7 +43,7 @@
     </FrameLayout>
     <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
-        android:text="결정 사유 (알림에 표시됩니다)" android:textColor="#20242C"
+        android:text="결정 사유" android:textColor="#20242C"
         android:textSize="14sp" android:fontFamily="@font/pretendard_semibold" />
     <EditText android:id="@+id/reportDecisionReason" android:layout_width="match_parent"
         android:layout_height="96dp" android:layout_marginTop="8dp"
