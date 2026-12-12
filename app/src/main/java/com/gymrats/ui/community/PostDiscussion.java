@@ -209,7 +209,8 @@ final class PostDiscussion {
                     if (error != null) {
                         list.removeAllViews();
                         list.addView(message("목록을 불러오지 못했습니다."));
-                        failure("네트워크와 Firestore 접근 권한을 확인해 주세요.");
+                        android.util.Log.w("PostDiscussion", "Entry list load failed", error);
+                        failure("목록을 불러오지 못했습니다.");
                         return;
                     }
                     for (ListenerRegistration listener : replyListeners) listener.remove();
@@ -606,7 +607,6 @@ final class PostDiscussion {
         TextView error = root.findViewById(R.id.textDiscussionError);
         error.setText(message); error.setVisibility(View.VISIBLE);
         root.findViewById(R.id.btnDiscussionRetry).setVisibility(View.VISIBLE);
-        Toast.makeText(fragment.requireContext(), message, Toast.LENGTH_SHORT).show();
     }
     private int color(int id) { return root.getContext().getColor(id); }
     private int dp(int value) { return PostDetailUi.dp(root.getContext(), value); }

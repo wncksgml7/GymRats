@@ -314,16 +314,8 @@ public class PostDetailFragment extends Fragment {
                             if (result.isSuccessful()) NavHostFragment.findNavController(this).popBackStack();
                             else {
                                 Log.e(TAG, "Post deletion failed", result.getException());
-                                android.widget.Toast.makeText(requireContext(), deleteError(result.getException()), android.widget.Toast.LENGTH_LONG).show();
                             }
                         })).show();
-    }
-    private String deleteError(Exception error) {
-        if (error instanceof com.google.firebase.firestore.FirebaseFirestoreException
-                && ((com.google.firebase.firestore.FirebaseFirestoreException) error).getCode()
-                == com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED)
-            return "Firebase 규칙이 게시글 삭제를 거부했습니다. 작성자 수정 권한을 확인해 주세요.";
-        return error == null ? "게시글을 삭제하지 못했습니다." : "게시글 삭제 실패: " + error.getMessage();
     }
 
     private void openReportManagement(String postId) {
