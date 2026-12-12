@@ -78,6 +78,10 @@ public final class WorldCupRepository {
             List<Map<String, Object>> frozen = new ArrayList<>();
             if (publish) for (String postId : selected) {
                 DocumentSnapshot post = tx.get(db.collection("posts").document(postId));
+                if (editingRecruitment && (!id.equals(post.getString("worldCupApplicationId"))
+                        || !"pending".equals(post.getString("worldCupApplicationStatus")))) {
+                    throw new IllegalStateException("이 월드컵에 신청한 후보만 선택할 수 있습니다.");
+                }
                 String postTitle = post.getString("title");
                 if (!"published".equals(post.getString("status")) || postTitle == null || postTitle.trim().isEmpty()) {
                     throw new IllegalStateException("비공개 또는 삭제된 후보가 있습니다. 후보를 다시 선택해주세요.");
@@ -97,6 +101,23 @@ public final class WorldCupRepository {
             data.put("createdAt", existing.exists() ? existing.getTimestamp("createdAt") : FieldValue.serverTimestamp());
             data.put("updatedAt", FieldValue.serverTimestamp()); data.put("schemaVersion", 1);
             tx.set(ref, data);
+            return null;
+        });
+    }
+    /** Only an unpublished recruitment can be removed; published cups keep their history. */
+    public static Task<Void> cancelRecruitment(String id) {
+        String uid = FirebaseAuth.getInstance().getUid();
+        if (uid == null) return Tasks.forException(new IllegalStateException("로그인이 필요합니다."));
+        FirebaseFirestore db = FirebaseFirestore.getInstance();
+        DocumentReference ref = db.collection(COLLECTION).document(id);
+        return db.runTransaction(tx -> {
+            DocumentSnapshot operator = tx.get(db.collection("worldCupOperators").document(uid));
+            DocumentSnapshot cup = tx.get(ref);
+            if (!Boolean.TRUE.equals(operator.getBoolean("enabled")))
+                throw new IllegalStateException("운영자 권한이 필요합니다.");
+            if (!"recruiting".equals(cup.getString("status")))
+                throw new IllegalStateException("이미 공개되었거나 삭제된 월드컵입니다. 목록을 다시 확인해주세요.");
+            tx.delete(ref);
             return null;
         });
     }

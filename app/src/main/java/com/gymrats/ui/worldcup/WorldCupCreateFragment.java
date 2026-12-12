@@ -61,7 +61,9 @@ public class WorldCupCreateFragment extends Fragment {
         root.removeAllViews();
         backIcon(root);
         label(root, model.editId == null ? "월드컵 만들기" : "모집 월드컵 대진 확정", 26);
-        label(root, "모집을 먼저 열거나, 후보 8개 또는 16개를 선택해 공개하세요. 공개 후 후보와 대진은 변경할 수 없습니다.", 14);
+        label(root, model.editId == null
+                ? "모집을 먼저 열거나, 후보 8개 또는 16개를 선택해 공개하세요. 공개 후 후보와 대진은 변경할 수 없습니다."
+                : "이 월드컵에 신청한 공개 게시글만 표시됩니다. 후보 8개 또는 16개를 선택해 대진을 확정하세요.", 14);
         EditText title = new EditText(requireContext()); title.setHint("월드컵 제목 (최대 80자)");
         title.setSingleLine(true); title.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(80)});
         title.setText(model.title); root.addView(title);
@@ -123,7 +125,7 @@ public class WorldCupCreateFragment extends Fragment {
         final int[] renderedPage = {-1};
         model.changed.observe(getViewLifecycleOwner(), ignored -> {
             start.setText("플레이 시작: " + format(model.start)); end.setText("플레이 종료: " + format(model.end));
-            count.setText("공개 게시물 · 선택 " + model.selected.size() + "개 / 8개 또는 16개");
+            count.setText((model.editId == null ? "공개 게시물" : "신청한 후보") + " · 선택 " + model.selected.size() + "개 / 8개 또는 16개");
             if (renderedPosts[0] != model.posts.size() || renderedPage[0] != model.page) {
             renderedPosts[0] = model.posts.size();
             renderedPage[0] = model.page;
@@ -141,7 +143,7 @@ public class WorldCupCreateFragment extends Fragment {
                         check.setChecked(false); Toast.makeText(requireContext(), "최대 16개를 선택할 수 있습니다.", Toast.LENGTH_SHORT).show(); return;
                     }
                     if (checked) model.selected.add(post.getId()); else model.selected.remove(post.getId());
-                    count.setText("공개 게시물 · 선택 " + model.selected.size() + "개 / 8개 또는 16개");
+                    count.setText((model.editId == null ? "공개 게시물" : "신청한 후보") + " · 선택 " + model.selected.size() + "개 / 8개 또는 16개");
                 });
             }
             }
