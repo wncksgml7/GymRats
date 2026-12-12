@@ -249,6 +249,12 @@ public class PostCreateFragment extends Fragment {
                 Glide.with(this).load(uploadModel.thumbnail).into(preview);
             }
         });
+        uploadModel.uploadError.observe(getViewLifecycleOwner(), error -> {
+            if (error == null) return;
+            uploadModel.uploadError.setValue(null);
+            new androidx.appcompat.app.AlertDialog.Builder(requireContext())
+                    .setTitle("게시글 등록 실패").setMessage(error).setPositiveButton("확인", null).show();
+        });
         uploadModel.completed.observe(getViewLifecycleOwner(), completed -> {
             if (Boolean.TRUE.equals(completed)) {
                 uploadModel.completed.setValue(false);
@@ -436,11 +442,13 @@ public class PostCreateFragment extends Fragment {
         }
         String applicationId = selectedCupId;
         checkingApplication = true;
+        updateSubmit(view);
         com.google.firebase.firestore.FirebaseFirestore.getInstance()
                 .collection(com.gymrats.ui.worldcup.WorldCupRepository.COLLECTION).document(applicationId)
                 .get(com.google.firebase.firestore.Source.SERVER).addOnCompleteListener(task -> {
                     checkingApplication = false;
                     if (getView() != view) return;
+                    updateSubmit(view);
                     if (!task.isSuccessful() || !com.gymrats.ui.worldcup.WorldCupRepository.recruiting(task.getResult(), System.currentTimeMillis())) {
                         Toast.makeText(requireContext(), "모집이 마감되었거나 확인할 수 없습니다. 참가 선택을 해제하거나 다시 시도해주세요.", Toast.LENGTH_LONG).show(); return;
                     }
@@ -466,6 +474,7 @@ public class PostCreateFragment extends Fragment {
                     }
                     spinner.setAdapter(new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_dropdown_item, titles));
                     boolean available = !titles.isEmpty(); join.setEnabled(available); spinner.setEnabled(available);
+                    if (available) view.findViewById(R.id.moreOptions).setVisibility(View.VISIBLE);
                     if (!available) { join.setChecked(false); join.setText("현재 모집 중인 월드컵이 없습니다"); selectedCupId = null; return; }
                     int index = recruitingCupIds.indexOf(selectedCupId);
                     if (selectedCupId != null && index < 0) {

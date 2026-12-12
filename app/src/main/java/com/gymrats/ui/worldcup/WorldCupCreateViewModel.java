@@ -42,15 +42,19 @@ public class WorldCupCreateViewModel extends ViewModel {
         loadingPosts = true; message = "게시물 불러오는 중…"; notifyChanged();
         Query query = FirebaseFirestore.getInstance().collection("posts")
                 .whereEqualTo("status", "published").orderBy(FieldPath.documentId()).limit(30);
+        if (editId != null) query = query.whereEqualTo("worldCupApplicationId", editId)
+                .whereEqualTo("worldCupApplicationStatus", "pending");
         if (cursor != null) query = query.startAfter(cursor);
         query.get(Source.SERVER).addOnSuccessListener(snapshot -> {
             posts.addAll(snapshot.getDocuments());
             if (advancePage && !snapshot.isEmpty()) page++;
             if (!snapshot.isEmpty()) cursor = snapshot.getDocuments().get(snapshot.size() - 1);
             exhausted = snapshot.size() < 30; loadingPosts = false;
-            if (!busy) message = posts.isEmpty() ? "공개된 게시물이 없습니다." : ""; notifyChanged();
+            if (!busy) message = posts.isEmpty()
+                    ? (editId == null ? "공개된 게시물이 없습니다." : "이 월드컵에 신청한 후보가 없습니다.") : ""; notifyChanged();
         }).addOnFailureListener(error -> {
             loadingPosts = false;
+            android.util.Log.e("WorldCupCandidates", "Candidate query failed", error);
             if (!busy) message = "게시물을 불러오지 못했습니다. 더 불러오기로 재시도해주세요.";
             notifyChanged();
         });

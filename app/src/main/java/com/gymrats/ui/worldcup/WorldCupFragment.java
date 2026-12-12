@@ -188,6 +188,7 @@ public class WorldCupFragment extends Fragment {
                 Bundle args = new Bundle(); args.putString("cupId", cup.getId());
                 NavHostFragment.findNavController(this).navigate(R.id.worldCupCreateFragment, args);
             });
+            if (operator) button(card, "모집 취소하기", () -> confirmCancelRecruitment(cup.getId()));
         } else {
             text(card, "대진 확정 · 시작 시각부터 플레이 가능", 14, false);
             button(card, "전체 랭킹 보기", () -> {
@@ -212,6 +213,26 @@ public class WorldCupFragment extends Fragment {
     private void play(String id) {
         Bundle args = new Bundle(); args.putString("cupId", id);
         NavHostFragment.findNavController(this).navigate(R.id.worldCupMatchFragment, args);
+    }
+    private void confirmCancelRecruitment(String cupId) {
+        AlertDialog dialog = new AlertDialog.Builder(requireContext())
+                .setTitle("모집을 취소할까요?")
+                .setMessage("모집 중인 월드컵을 삭제합니다. 종료된 월드컵에는 남지 않으며, 신청자가 등록한 운동법 게시글과 영상은 피드에 유지됩니다.")
+                .setNegativeButton("돌아가기", null).setPositiveButton("모집 취소", null).create();
+        dialog.setOnShowListener(unused -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            dialog.setCancelable(false);
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setEnabled(false);
+            WorldCupRepository.cancelRecruitment(cupId).addOnCompleteListener(task -> {
+                dialog.dismiss();
+                if (!isAdded()) return;
+                if (!task.isSuccessful()) new AlertDialog.Builder(requireContext())
+                        .setTitle("모집 취소 실패")
+                        .setMessage("모집 상태 또는 삭제 권한을 확인한 뒤 다시 시도해주세요.")
+                        .setPositiveButton("확인", null).show();
+            });
+        }));
+        dialog.show();
     }
     private void confirmEnd(String cupId) {
         String message = "월드컵을 종료하면 현재 랭킹이 최종 순위로 확정되며, 1~3위 후보의 소유자에게 순위에 따른 포인트가 지급됩니다.\n\n"
@@ -263,7 +284,7 @@ public class WorldCupFragment extends Fragment {
         androidx.appcompat.widget.AppCompatButton button =
                 new androidx.appcompat.widget.AppCompatButton(requireContext(), null, 0);
         button.setText(label); button.setAllCaps(false);
-        boolean destructive = "월드컵 종료".equals(label);
+        boolean destructive = "월드컵 종료".equals(label) || "모집 취소하기".equals(label);
         boolean ranking = "최종 랭킹 보기".equals(label) || "전체 랭킹 보기".equals(label)
                 || "지난 월드컵  ›".equals(label);
         int accent = destructive ? 0xFFB84C59 : ranking ? 0xFF20242C : 0xFF4169E1;

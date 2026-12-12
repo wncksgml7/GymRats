@@ -28,6 +28,7 @@ import java.util.concurrent.Executors;
 public class PostUploadViewModel extends AndroidViewModel {
     final MutableLiveData<String> status = new MutableLiveData<>("동영상을 선택해주세요.");
     final MutableLiveData<Boolean> completed = new MutableLiveData<>(false);
+    final MutableLiveData<String> uploadError = new MutableLiveData<>();
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     Uri videoUri;
     byte[] thumbnail;
@@ -232,6 +233,7 @@ public class PostUploadViewModel extends AndroidViewModel {
     void upload(Map<String, Object> post, String uid) {
         if (busy || extracting || videoUri == null || thumbnail == null) return;
         busy = true;
+        uploadError.setValue(null);
         status.setValue("동영상 업로드 중…");
         DocumentReference document = FirebaseFirestore.getInstance().collection("posts").document();
         // Firestore 규칙과 동일하게 맨 앞에 슬래시가 없는 경로를 저장합니다.
@@ -262,7 +264,7 @@ public class PostUploadViewModel extends AndroidViewModel {
                         return;
                     }
                     status.setValue("게시글 저장 중…");
-                    document.set(post).addOnCompleteListener(saveTask -> {
+                    savePost(document, post).addOnCompleteListener(saveTask -> {
                         if (saveTask.isSuccessful()) {
                             busy = false;
                             completed.setValue(true);
@@ -274,10 +276,40 @@ public class PostUploadViewModel extends AndroidViewModel {
                 });
     }
 
+    private com.google.android.gms.tasks.Task<Void> savePost(DocumentReference document, Map<String, Object> post) {
+        String cupId = (String) post.get("worldCupApplicationId");
+        if (cupId == null) return document.set(post);
+        FirebaseFirestore db = FirebaseFirestore.getInstance();
+        // Uploading can take long enough for recruitment to close or be cancelled.
+        return db.runTransaction(tx -> {
+            com.google.firebase.firestore.DocumentSnapshot cup = tx.get(db.collection(
+                    com.gymrats.ui.worldcup.WorldCupRepository.COLLECTION).document(cupId));
+            if (!com.gymrats.ui.worldcup.WorldCupRepository.recruiting(cup, System.currentTimeMillis()))
+                throw new IllegalStateException("모집이 마감되거나 취소되었습니다. 후보 신청을 해제하면 피드에 게시글을 등록할 수 있습니다.");
+            tx.set(document, post);
+            return null;
+        });
+    }
+
     private void fail(Exception error) {
         busy = false;
         Log.e("PostUpload", "Post upload failed", error);
-        status.setValue("등록에 실패했습니다. 연결 상태와 업로드 권한을 확인한 뒤 다시 시도해주세요.");
+        String message = "등록에 실패했습니다. 연결 상태를 확인한 뒤 다시 시도해주세요.";
+        for (Throwable cause = error; cause != null; cause = cause.getCause()) {
+            if (cause instanceof com.google.firebase.firestore.FirebaseFirestoreException) {
+                com.google.firebase.firestore.FirebaseFirestoreException firestore =
+                        (com.google.firebase.firestore.FirebaseFirestoreException) cause;
+                if (firestore.getCode() == com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED)
+                    message = "게시글 저장 권한이 거부되었습니다 (PERMISSION_DENIED). 후보 신청을 체크한 경우 운영자가 게시글 등록 규칙의 월드컵 신청 필드 허용 여부를 확인해야 합니다.";
+            } else if (cause instanceof com.google.firebase.storage.StorageException) {
+                message = "영상 또는 썸네일 업로드에 실패했습니다. 저장소 권한과 연결 상태를 확인해주세요. ("
+                        + ((com.google.firebase.storage.StorageException) cause).getErrorCode() + ")";
+            } else if (cause instanceof IllegalStateException && cause.getMessage() != null) {
+                message = cause.getMessage();
+            }
+        }
+        status.setValue(message);
+        uploadError.setValue(message);
     }
 
     @Override

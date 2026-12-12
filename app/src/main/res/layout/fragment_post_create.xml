@@ -108,7 +108,7 @@
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="20dp">
                     <Button android:id="@+id/btnMoreOptions" android:layout_width="wrap_content" android:layout_height="48dp" android:background="?attr/selectableItemBackground" android:text="추가 설정" android:textColor="@color/detail_primary" android:textAllCaps="false" />
                     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone" android:id="@+id/moreOptions">
-                        <CheckBox android:id="@+id/checkJoinWorldCup" android:layout_width="match_parent" android:layout_height="48dp" android:text="월드컵 후보로 참가 신청 (선택)" />
+                        <CheckBox android:id="@+id/checkJoinWorldCup" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="피드에 등록하고 월드컵 후보로 신청 (선택)" />
                         <Spinner android:id="@+id/spinnerWorldCup" android:layout_width="match_parent" android:layout_height="48dp" />
                     </LinearLayout>
                 </LinearLayout>
