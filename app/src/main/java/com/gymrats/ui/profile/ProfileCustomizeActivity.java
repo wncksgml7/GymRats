@@ -25,6 +25,9 @@ import java.util.List;
 // 내 페이지와 방문 페이지에 보일 모듈 순서·표시 여부를 함께 저장합니다.
 public class ProfileCustomizeActivity extends AppCompatActivity {
 
+    // 내 정보 화면에 "상점의 내 아이템 탭을 열어 줘"라고 알려 주는 결과 코드
+    public static final int RESULT_OPEN_SHOP = RESULT_FIRST_USER;
+
     private final FirebaseFirestore db = FirebaseFirestore.getInstance();
     private final List<ProfileModule> modules = new ArrayList<>();
 
@@ -57,7 +60,7 @@ public class ProfileCustomizeActivity extends AppCompatActivity {
         findViewById(R.id.btnBack).setOnClickListener(v -> finish());
         btnSave.setOnClickListener(v -> save());
         findViewById(R.id.btnItems).setOnClickListener(v ->
-                Toast.makeText(this, "준비 중입니다", Toast.LENGTH_SHORT).show());
+                openShop());
 
         //어뎁터를 만들고 로드해야함(순서 중요)
         //load가 끝나면 adapter.notifyDataSetChanged()를 부르기 때문에 setupModuleList()를 먼저 호출
@@ -161,6 +164,13 @@ public class ProfileCustomizeActivity extends AppCompatActivity {
                     btnSave.setEnabled(true);
                     Toast.makeText(this, "저장하지 못했습니다: " + e.getMessage(), Toast.LENGTH_SHORT).show();
                 });
+    }
+
+
+    // 꾸미기 아이템 → 이 화면을 닫고 내 정보 화면이 상점(내 아이템 탭)을 열게 함
+    private void openShop() {
+        setResult(RESULT_OPEN_SHOP);
+        finish();
     }
 }
 

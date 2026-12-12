@@ -34,7 +34,8 @@ import java.util.Set;
 // 포인트 상점: 종류별 탭 + 내 아이템 탭 + 아이템 카드
 public class ShopFragment extends Fragment {
 
-    private static final String OWNED_TAB = "owned"; // "내 아이템" 탭의 tag
+    public static final String OWNED_TAB = "owned"; // "내 아이템" 탭의 tag
+    public static final String ARG_START_TAB = "startTab"; // 처음 열 탭 (없으면 첫 번째 탭)
 
     private ShopAdapter adapter;
     private ListenerRegistration userListener;
@@ -77,6 +78,12 @@ public class ShopFragment extends Fragment {
             @Override public void onTabReselected(TabLayout.Tab tab) { }
         });
         showCategory(view);
+
+        // 프로필 꾸미기에서 왔으면 "내 아이템" 탭을 바로 선택
+        Bundle args = getArguments();
+        if (args != null && OWNED_TAB.equals(args.getString(ARG_START_TAB))) {
+            tabs.selectTab(tabs.getTabAt(tabs.getTabCount() - 1));
+        }
 
         String uid = FirebaseAuth.getInstance().getUid();
         if (uid == null) return;
