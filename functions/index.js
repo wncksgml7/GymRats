@@ -55,11 +55,13 @@ exports.homeNewPostAlert = created("posts/{postId}", async event => {
 
 exports.homePush = created("users/{uid}/notifications/{notificationId}", async event => {
   const {uid, notificationId} = event.params;
+  const data = {uid, notificationId};
+  if (event.data.get("type") === "follow") data.type = "follow";
   const devices = await db.collection("users").doc(uid).collection("pushDevices").get();
   for (let i = 0; i < devices.size; i += 500) {
     const batch = devices.docs.slice(i, i + 500);
     const result = await getMessaging().sendEachForMulticast({
-      tokens: batch.map(doc => doc.id), data: {uid, notificationId}, android: {priority: "high"}
+      tokens: batch.map(doc => doc.id), data, android: {priority: "high"}
     });
     let retryError;
     for (const [index, response] of result.responses.entries()) {

@@ -51,8 +51,10 @@ public final class GymPushService extends FirebaseMessagingService {
                 .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent open = PendingIntent.getActivity(this, uid.hashCode(), intent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        String text = "follow".equals(message.getData().get("type"))
+                ? "새 팔로워가 생겼어요." : "새 활동 알림이 도착했어요.";
         manager.notify(uid + "/" + id, 1, new NotificationCompat.Builder(this, CHANNEL)
                 .setSmallIcon(R.drawable.ic_notification_bell).setContentTitle("GymRats")
-                .setContentText("새 활동 알림이 도착했어요.").setAutoCancel(true).setContentIntent(open).build());
+                .setContentText(text).setAutoCancel(true).setContentIntent(open).build());
     }
 }

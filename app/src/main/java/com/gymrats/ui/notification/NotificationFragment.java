@@ -2,6 +2,10 @@
 package com.gymrats.ui.notification;
 
 import android.os.Bundle;
+import android.content.Context;
+import android.content.SharedPreferences;
+import java.util.List;
+import java.util.Collections;
 import android.net.Uri;
 import androidx.navigation.NavController;
 import com.gymrats.R;
@@ -44,6 +48,14 @@ public class NotificationFragment extends Fragment {
 
     private FirebaseFirestore db;
     private ListenerRegistration notificationListener;
+
+    private ListenerRegistration followerListener;
+    private SharedPreferences localReads;
+    private List<DocumentSnapshot> alerts = Collections.emptyList();
+    private List<DocumentSnapshot> followers = Collections.emptyList();
+    private final ArrayList<String> unreadLocal = new ArrayList<>();
+    private final java.util.Set<String> syncingReads = new java.util.HashSet<>();
+    private String owner;
 
     // 읽지 않은 알림의 Firestore 문서 목록
     private final ArrayList<DocumentReference> unreadRefs =
@@ -103,75 +115,77 @@ public class NotificationFragment extends Fragment {
             return;
         }
 
-        String uid = user.getUid();
-
-        notificationListener = db.collection("users")
-                .document(uid)
-                .collection("notifications")
-                .orderBy(
-                        "createdAt",
-                        Query.Direction.DESCENDING
-                )
+        owner = user.getUid();
+        localReads = requireContext().getSharedPreferences("follow_reads_" + owner, Context.MODE_PRIVATE);
+        DocumentReference account = db.collection("users").document(owner);
+        notificationListener = account.collection("notifications")
+                .orderBy("createdAt", Query.Direction.DESCENDING)
                 .addSnapshotListener((snapshot, error) -> {
-
-                    if (binding == null) return;
-
+                    if (!active(account)) return;
                     if (error != null) {
-                        Log.e("NOTIFICATION",
-                                "알림 조회 실패", error);
-                        showToast("알림을 불러오지 못했습니다.");
+                        Log.e("NOTIFICATION", "알림 조회 실패", error);
+                        showToast("일부 알림을 불러오지 못했습니다.");
                         return;
                     }
-
                     if (snapshot == null) return;
-
-                    // 기존 화면 초기화
-                    binding.todayContainer.removeAllViews();
-                    binding.previousContainer.removeAllViews();
-                    unreadRefs.clear();
-
-                    for (DocumentSnapshot document
-                            : snapshot.getDocuments()) {
-
-                        String type =
-                                document.getString("type");
-
-                        String message =
-                                document.getString("message");
-
-                        Boolean isRead =
-                                document.getBoolean("isRead");
-
-                        Timestamp createdAt =
-                                document.getTimestamp("createdAt");
-
-                        // isRead가 false인 알림만 미읽음 처리
-                        boolean unread =
-                                Boolean.FALSE.equals(isRead);
-
-                        if (unread) {
-                            unreadRefs.add(document.getReference());
-                        }
-
-                        LinearLayout container;
-
-                        if (createdAt != null
-                                && isToday(createdAt.toDate())) {
-                            container = binding.todayContainer;
-                        } else {
-                            container = binding.previousContainer;
-                        }
-
-                        addNotification(
-                                container,
-                                getIcon(type),
-                                message == null ? "" : message,
-                                formatTime(createdAt),
-                                unread,
-                                document
-                        );
-                    }
+                    alerts = snapshot.getDocuments();
+                    renderInbox();
                 });
+
+        // A relationship is visible even if the Cloud Function is delayed or offline.
+        followerListener = account.collection("followers").addSnapshotListener((snapshot, error) -> {
+            if (!active(account)) return;
+            if (error != null) {
+                Log.w("NOTIFICATION", "팔로워 조회 실패", error);
+                return;
+            }
+            if (snapshot == null) return;
+            followers = snapshot.getDocuments();
+            renderInbox();
+        });
+    }
+
+    private boolean active(DocumentReference account) {
+        return binding != null && account.getId().equals(owner)
+                && owner.equals(FirebaseAuth.getInstance().getUid());
+    }
+
+    private void renderInbox() {
+        if (binding == null || !owner.equals(FirebaseAuth.getInstance().getUid())) return;
+        binding.todayContainer.removeAllViews();
+        binding.previousContainer.removeAllViews();
+        unreadRefs.clear();
+        unreadLocal.clear();
+        for (FollowInbox.Row row : FollowInbox.merge(owner, alerts, followers)) {
+            DocumentSnapshot doc = row.document;
+            boolean locallyRead = row.key != null && localReads.getBoolean(row.key, false);
+            if (locallyRead && !row.fallback && Boolean.FALSE.equals(doc.getBoolean("isRead"))) {
+                syncLocalRead(row);
+            }
+            boolean unread = !locallyRead && (row.fallback || Boolean.FALSE.equals(doc.getBoolean("isRead")));
+            if (unread) {
+                if (row.fallback) unreadLocal.add(row.key);
+                else unreadRefs.add(doc.getReference());
+            }
+            String message = row.fallback ? "새 팔로워가 생겼어요." : doc.getString("message");
+            LinearLayout container = row.time != null && isToday(row.time.toDate())
+                    ? binding.todayContainer : binding.previousContainer;
+            addNotification(container, getIcon(row.type), message == null ? "" : message,
+                    formatTime(row.time), unread, row);
+        }
+    }
+
+    // A read may precede the function-created document. Only update the inbox.
+    private void syncLocalRead(FollowInbox.Row row) {
+        DocumentReference ref = row.document.getReference();
+        String path = ref.getPath();
+        if (!syncingReads.add(path)) return;
+        SharedPreferences reads = localReads;
+        ref.update("isRead", true).addOnCompleteListener(task -> {
+            syncingReads.remove(path);
+            if (task.isSuccessful()) reads.edit().remove(row.key).apply();
+            else Log.w("NOTIFICATION", "팔로우 읽음 동기화 실패", task.getException());
+        });
     }
 
     // 개별 알림 화면 구성
@@ -181,7 +195,7 @@ public class NotificationFragment extends Fragment {
             String message,
             String time,
             boolean unread,
-            DocumentSnapshot document) {
+            FollowInbox.Row row) {
 
         ItemNotificationBinding item =
                 ItemNotificationBinding.inflate(
@@ -201,21 +215,25 @@ public class NotificationFragment extends Fragment {
         // 개별 알림 읽음 처리
         item.notificationRow.setOnClickListener(v -> {
 
-            if (unread) {
-                document.getReference().update("isRead", true)
+            if (unread && row.fallback) {
+                localReads.edit().putBoolean(row.key, true).apply();
+                renderInbox();
+            } else if (unread) {
+                row.document.getReference().update("isRead", true)
                         .addOnFailureListener(e -> Log.w("NOTIFICATION", "읽음 처리 실패", e));
             }
-            openTarget(document);
+            openTarget(row);
         });
 
         container.addView(item.getRoot());
     }
 
-    private void openTarget(DocumentSnapshot document) {
+    private void openTarget(FollowInbox.Row row) {
+        DocumentSnapshot document = row.document;
         NavController nav = NavHostFragment.findNavController(this);
         if (nav.getCurrentDestination() == null ||
                 nav.getCurrentDestination().getId() != R.id.notificationFragment) return;
-        String type = document.getString("type");
+        String type = row.type;
         String cup = document.getString("cupId");
         String post = document.getString("postId");
         if (("world_cup_winner".equals(type) || "world_cup_rank".equals(type)) && cup != null) {
@@ -223,7 +241,7 @@ public class NotificationFragment extends Fragment {
             args.putString("cupId", cup);
             nav.navigate(R.id.worldCupRankingFragment, args);
         } else if ("follow".equals(type)) {
-            String uid = document.getString("actorId");
+            String uid = row.actor;
             if (uid == null) uid = document.getString("fromUid");
             if (uid == null || uid.isEmpty()) { showToast("연결된 회원 정보가 없습니다."); return; }
             nav.navigate(Uri.parse("gymrats://author").buildUpon().appendPath(uid).build());
@@ -237,6 +255,17 @@ public class NotificationFragment extends Fragment {
     // 모든 알림 읽음 처리
     private void markAllAsRead() {
 
+        boolean hadLocal = !unreadLocal.isEmpty();
+        if (hadLocal) {
+            SharedPreferences.Editor editor = localReads.edit();
+            for (String key : unreadLocal) editor.putBoolean(key, true);
+            editor.apply();
+            renderInbox();
+        }
+        if (hadLocal && unreadRefs.isEmpty()) {
+            showToast("모든 알림을 읽었습니다.");
+            return;
+        }
         if (unreadRefs.isEmpty()) {
             showToast("읽지 않은 알림이 없습니다.");
             return;
@@ -362,6 +391,11 @@ public class NotificationFragment extends Fragment {
             notificationListener = null;
         }
 
+        if (followerListener != null) followerListener.remove();
+        followerListener = null;
+        alerts = Collections.emptyList();
+        followers = Collections.emptyList();
+        unreadLocal.clear();
         unreadRefs.clear();
         binding = null;
 
