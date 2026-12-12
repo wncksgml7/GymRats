@@ -1,6 +1,12 @@
 package com.gymrats;
 
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.os.Build;
+import android.Manifest;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import com.gymrats.ui.notification.GymPushService;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.TextView;
@@ -29,6 +35,27 @@ import com.gymrats.ui.profile.MyPageFragment;
 
 
 public class MainActivity extends AppCompatActivity {
+
+    private final ActivityResultLauncher<String> pushPermission =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
+                if (granted) GymPushService.registerDevice();
+            });
+
+    private void preparePush() {
+        GymPushService.createChannels(this);
+        if (Build.VERSION.SDK_INT < 33 ||
+                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
+            GymPushService.registerDevice();
+            return;
+        }
+        // Permission is per installation. Do not prompt again after denial or rotation.
+        android.content.SharedPreferences prefs = getSharedPreferences("push_permission", MODE_PRIVATE);
+        if (!prefs.getBoolean("asked", false) &&
+                !shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)) {
+            prefs.edit().putBoolean("asked", true).apply();
+            pushPermission.launch(Manifest.permission.POST_NOTIFICATIONS);
+        }
+    }
 
     private NavController navController;
     private boolean worldCupFullscreen;
@@ -80,7 +107,7 @@ public class MainActivity extends AppCompatActivity {
             if (item.getItemId() == R.id.homeFragment) openHome();
         });
 
-        com.gymrats.ui.notification.GymPushService.registerDevice();
+        preparePush();
         String notificationOwner = getIntent().getStringExtra("notificationOwner");
         if (savedInstanceState == null && notificationOwner != null && notificationOwner.equals(FirebaseAuth.getInstance().getUid())) {
             navController.navigate(R.id.notificationFragment);

@@ -95,12 +95,6 @@ public class NotificationFragment extends Fragment {
                 markAllAsRead()
         );
 
-        if (android.os.Build.VERSION.SDK_INT >= 33 &&
-                requireContext().checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
-                        != android.content.pm.PackageManager.PERMISSION_GRANTED && savedInstanceState == null) {
-            requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 34);
-        }
-
         // Firestore 알림 조회
         loadNotifications();
     }

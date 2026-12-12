@@ -58,10 +58,18 @@ exports.homePush = created("users/{uid}/notifications/{notificationId}", async e
   const data = {uid, notificationId};
   if (event.data.get("type") === "follow") data.type = "follow";
   const devices = await db.collection("users").doc(uid).collection("pushDevices").get();
-  for (let i = 0; i < devices.size; i += 500) {
-    const batch = devices.docs.slice(i, i + 500);
+  const enabled = devices.docs.filter(doc => doc.get("enabled") === true);
+  if (!enabled.length) {
+    console.info("homePush: no enabled devices");
+    return;
+  }
+  for (let i = 0; i < enabled.length; i += 500) {
+    const batch = enabled.slice(i, i + 500);
     const result = await getMessaging().sendEachForMulticast({
       tokens: batch.map(doc => doc.id), data, android: {priority: "high"}
+    });
+    console.info("homePush: FCM result", {
+      accepted: result.successCount, failed: result.failureCount
     });
     let retryError;
     for (const [index, response] of result.responses.entries()) {
