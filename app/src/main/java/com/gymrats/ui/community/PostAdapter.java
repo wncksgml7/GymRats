@@ -98,7 +98,7 @@ public class PostAdapter
     @Override
     public void onViewRecycled(@NonNull PostViewHolder holder) {
         holder.thumbnail.setTag(null);
-        Glide.with(holder.itemView).clear(holder.thumbnail);
+        Glide.with(holder.itemView.getContext().getApplicationContext()).clear(holder.thumbnail);
         super.onViewRecycled(holder);
     }
 
