@@ -74,6 +74,8 @@ import com.google.firebase.Timestamp;
 import java.text.SimpleDateFormat;
 import com.gymrats.ui.shop.ShopCatalog;
 
+import com.gymrats.ui.shop.ShopFragment;
+
 public class MyPageFragment extends Fragment {
 
     private static final int MONTHS = 6; // 최근 6개월까지 넘겨 볼 수 있음
@@ -116,6 +118,17 @@ public class MyPageFragment extends Fragment {
     private String currentImagePath = null;
     private boolean uploadingPhoto = false;
 
+    // 프로필 꾸미기 화면을 열고, "꾸미기 아이템"을 눌러 닫혔으면 상점의 내 아이템 탭으로 이동
+    private final ActivityResultLauncher<Intent> customizeLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == ProfileCustomizeActivity.RESULT_OPEN_SHOP) {
+                    Bundle args = new Bundle();
+                    args.putString(ShopFragment.ARG_START_TAB, ShopFragment.OWNED_TAB);
+                    NavHostFragment.findNavController(this).navigate(R.id.shopFragment, args);
+                }
+            });
+
+
     // 시스템 사진 선택기 (권한 요청 없이 사진 한 장 고르기)
     private final ActivityResultLauncher<PickVisualMediaRequest> pickPhoto =
             registerForActivityResult(new ActivityResultContracts.PickVisualMedia(), this::onPhotoPicked);
@@ -156,7 +169,7 @@ public class MyPageFragment extends Fragment {
         moduleViews.put(ProfileModule.COLLECTIONS, view.findViewById(R.id.cardCollections));
 
         view.findViewById(R.id.btnEditProfile).setOnClickListener(v ->
-                startActivity(new Intent(requireContext(), ProfileCustomizeActivity.class)));
+                customizeLauncher.launch(new Intent(requireContext(), ProfileCustomizeActivity.class)));
 
 
         // 닉네임·소개를 누르면 바로 변경
